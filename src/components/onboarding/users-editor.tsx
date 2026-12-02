@@ -42,16 +42,19 @@ export function UsersEditor({
     return (
         <div className="space-y-3">
             {accessLevels && (
-            <div className="flex flex-wrap gap-4 text-xs">
-                {[
-                    ['At least one Inputter', hasInputter],
-                    ['At least one Authoriser', hasAuthoriser]
-                ].map(([label, ok]) => (
-                    <span key={String(label)} className={`flex items-center gap-1 ${ok ? 'text-emerald-600' : 'text-muted-foreground'}`}>
-                        {ok ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />} {label}
-                    </span>
-                ))}
-            </div>
+                <div className="flex flex-wrap gap-4 text-xs">
+                    {[
+                        ['At least one Inputter', hasInputter],
+                        ['At least one Authoriser', hasAuthoriser]
+                    ].map(([label, ok]) => (
+                        <span
+                            key={String(label)}
+                            className={`flex items-center gap-1 ${ok ? 'text-emerald-600' : 'text-muted-foreground'}`}
+                        >
+                            {ok ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />} {label}
+                        </span>
+                    ))}
+                </div>
             )}
             {users.map((u, i) => {
                 const name = field(i, 'name');
@@ -87,15 +90,15 @@ export function UsersEditor({
                             <InputError message={email.error} />
                         </div>
                         {accessLevels && (
-                        <select
-                            value={u.access_level}
-                            onChange={(e) => set(i, { access_level: e.target.value as OnboardUser['access_level'] })}
-                            aria-label={`${noun} ${i + 1} access level`}
-                            className="border-input bg-background h-9 rounded-md border px-2 text-sm"
-                        >
-                            <option value="inputter">Inputter</option>
-                            <option value="authoriser">Authoriser</option>
-                        </select>
+                            <select
+                                value={u.access_level}
+                                onChange={(e) => set(i, { access_level: e.target.value as OnboardUser['access_level'] })}
+                                aria-label={`${noun} ${i + 1} access level`}
+                                className="border-input bg-background h-9 rounded-md border px-2 text-sm"
+                            >
+                                <option value="inputter">Inputter</option>
+                                <option value="authoriser">Authoriser</option>
+                            </select>
                         )}
                         <Button
                             type="button"
@@ -115,7 +118,9 @@ export function UsersEditor({
                 variant="outline"
                 size="sm"
                 disabled={users.length >= 20}
-                onClick={() => onChange([...users, accessLevels ? { name: '', email: '', access_level: 'inputter' } : { name: '', email: '' }])}
+                onClick={() =>
+                    onChange([...users, accessLevels ? { name: '', email: '', access_level: 'inputter' } : { name: '', email: '' }])
+                }
             >
                 <Plus className="size-4" /> Add {noun}
             </Button>
@@ -155,7 +160,8 @@ export function usersErrors(users: OnboardUser[], accessLevels = true): Errors {
 }
 
 /** True when the users list would pass the API's rules. */
-export const usersComplete = (users: OnboardUser[], accessLevels = true): boolean => Object.keys(usersErrors(users, accessLevels)).length === 0;
+export const usersComplete = (users: OnboardUser[], accessLevels = true): boolean =>
+    Object.keys(usersErrors(users, accessLevels)).length === 0;
 
 export const isEmail = (value: string) => EMAIL.test(value.trim());
 

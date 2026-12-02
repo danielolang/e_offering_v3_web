@@ -126,7 +126,8 @@ export async function api(method: string, path: string, body?: FormData | Record
 export function installDownloadLinks(): () => void {
     const isDownload = (url: URL) =>
         (url.origin === window.location.origin &&
-            (/\/(export|download|summary|agents-template|invoice-pdf|receipt-pdf)$/.test(url.pathname) || url.searchParams.has('export'))) ||
+            (/\/(export|download|summary|agents-template|invoice-pdf|receipt-pdf)$/.test(url.pathname) ||
+                url.searchParams.has('export'))) ||
         (/\/(invoice-pdf|receipt-pdf)$/.test(url.pathname) && !url.searchParams.has('signature'));
 
     const onClick = async (event: MouseEvent) => {

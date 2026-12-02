@@ -17,7 +17,10 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 /** The wizard's steps and the amendable fields on each (server errors arrive as "changes.<field>"). */
 const STEPS = [
     { title: 'Dates', fields: ['open_at', 'close_at', 'maturity_date', 'allotment_date'] },
-    { title: 'Size & Subscription', fields: ['offer_size', 'min_subscription_threshold', 'min_subscription_amount', 'subsequent_increment'] },
+    {
+        title: 'Size & Subscription',
+        fields: ['offer_size', 'min_subscription_threshold', 'min_subscription_amount', 'subsequent_increment']
+    },
     { title: 'Price Discovery', fields: ['rate', 'rate_min', 'rate_max', 'implied_yield', 'issue_price', 'tenor', 'day_count_fraction'] },
     { title: 'Description & Payment', fields: ['issue_description', 'bank_name', 'bank_account_name', 'bank_account_number'] },
     { title: 'Reason & Review', fields: [] as string[] }
@@ -47,7 +50,16 @@ const display = (field: string, value: string) => {
  * (also after close), with a mandatory reason; goes through the same approval workflow and
  * notifies active bidders.
  */
-export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer: Offer; amendable: string[]; dayCounts: string[]; activeBidders: number }) {
+export default function AmendOffer({
+    offer,
+    dayCounts,
+    activeBidders
+}: {
+    offer: Offer;
+    amendable: string[];
+    dayCounts: string[];
+    activeBidders: number;
+}) {
     const initial: Record<string, string> = {
         open_at: toInputDateTime(offer.open_at),
         close_at: toInputDateTime(offer.close_at),
@@ -126,7 +138,15 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
         MONEY.includes(k) ? (
             <MoneyField key={k} label={label(k)} value={form.data.changes[k]} onChange={(v) => set(k, v)} error={errors[`changes.${k}`]} />
         ) : (
-            <TextField key={k} label={label(k)} type="number" step={step} value={form.data.changes[k]} onChange={(v) => set(k, v)} error={errors[`changes.${k}`]} />
+            <TextField
+                key={k}
+                label={label(k)}
+                type="number"
+                step={step}
+                value={form.data.changes[k]}
+                onChange={(v) => set(k, v)}
+                error={errors[`changes.${k}`]}
+            />
         );
 
     return (
@@ -143,7 +163,10 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                 <PageHeader title={`Amend ${offer.reference}`} description={offer.issuer_name} />
 
                 <WizardSteps
-                    steps={STEPS.map((s, i) => ({ title: s.title, badge: i < LAST && changedOn(i) > 0 ? `${changedOn(i)} changed` : undefined }))}
+                    steps={STEPS.map((s, i) => ({
+                        title: s.title,
+                        badge: i < LAST && changedOn(i) > 0 ? `${changedOn(i)} changed` : undefined
+                    }))}
                     current={step}
                     reached={LAST}
                     errorSteps={new Set(errorList.map(([key]) => stepOf(key)))}
@@ -153,9 +176,9 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                 <div className="flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
                     <Info className="mt-0.5 size-4 shrink-0" />
                     <p>
-                        Change only what you need; everything else stays as it is. Your Authoriser must approve the amendment. Once approved it applies immediately, the
-                        original and amended values are kept in the audit trail and <strong>{activeBidders}</strong> investor{activeBidders === 1 ? '' : 's'} with active
-                        bids will be notified.
+                        Change only what you need; everything else stays as it is. Your Authoriser must approve the amendment. Once approved
+                        it applies immediately, the original and amended values are kept in the audit trail and{' '}
+                        <strong>{activeBidders}</strong> investor{activeBidders === 1 ? '' : 's'} with active bids will be notified.
                     </p>
                 </div>
 
@@ -182,10 +205,18 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
 
                 <form onSubmit={submit} noValidate className="space-y-6">
                     {step === 0 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Dates" description="The offer window and the indicative maturity and allotment dates.">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Dates"
+                            description="The offer window and the indicative maturity and allotment dates."
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Field label={label('open_at')} error={errors['changes.open_at']}>
-                                    <DateTimePicker value={form.data.changes.open_at} onChange={(v) => set('open_at', v)} aria-invalid={!!errors['changes.open_at']} />
+                                    <DateTimePicker
+                                        value={form.data.changes.open_at}
+                                        onChange={(v) => set('open_at', v)}
+                                        aria-invalid={!!errors['changes.open_at']}
+                                    />
                                 </Field>
                                 <Field label={label('close_at')} error={errors['changes.close_at'] ?? errors.close_at}>
                                     <DateTimePicker
@@ -214,7 +245,11 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                     )}
 
                     {step === 1 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Size and Subscription" description="Offer size and subscription limits.">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Size and Subscription"
+                            description="Offer size and subscription limits."
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {numeric('offer_size')}
                                 {numeric('min_subscription_threshold', '0.01')}
@@ -225,7 +260,11 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                     )}
 
                     {step === 2 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Price Discovery" description="The parameters for this offer's price-discovery method.">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Price Discovery"
+                            description="The parameters for this offer's price-discovery method."
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {offer.price_discovery_method === 'fixed_rate' && numeric('rate')}
                                 {offer.price_discovery_method === 'book_building' && (
@@ -236,7 +275,12 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                                 )}
                                 {numeric('implied_yield')}
                                 {numeric('issue_price')}
-                                <TextField label={label('tenor')} value={form.data.changes.tenor} onChange={(v) => set('tenor', v)} error={errors['changes.tenor']} />
+                                <TextField
+                                    label={label('tenor')}
+                                    value={form.data.changes.tenor}
+                                    onChange={(v) => set('tenor', v)}
+                                    error={errors['changes.tenor']}
+                                />
                                 <SelectField
                                     label={label('day_count_fraction')}
                                     value={form.data.changes.day_count_fraction}
@@ -256,10 +300,23 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                             description="The issue description and the account investors pay into."
                         >
                             <div className="grid gap-4 sm:grid-cols-3">
-                                <Field label={label('issue_description')} className="sm:col-span-3" error={errors['changes.issue_description']}>
-                                    <Textarea rows={2} value={form.data.changes.issue_description} onChange={(e) => set('issue_description', e.target.value)} />
+                                <Field
+                                    label={label('issue_description')}
+                                    className="sm:col-span-3"
+                                    error={errors['changes.issue_description']}
+                                >
+                                    <Textarea
+                                        rows={2}
+                                        value={form.data.changes.issue_description}
+                                        onChange={(e) => set('issue_description', e.target.value)}
+                                    />
                                 </Field>
-                                <TextField label={label('bank_name')} value={form.data.changes.bank_name} onChange={(v) => set('bank_name', v)} error={errors['changes.bank_name']} />
+                                <TextField
+                                    label={label('bank_name')}
+                                    value={form.data.changes.bank_name}
+                                    onChange={(v) => set('bank_name', v)}
+                                    error={errors['changes.bank_name']}
+                                />
                                 <TextField
                                     label={label('bank_account_name')}
                                     value={form.data.changes.bank_account_name}
@@ -282,11 +339,17 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                         <div className="space-y-4">
                             <Section
                                 title="Changes"
-                                description={changed.length ? `${changed.length} detail${changed.length === 1 ? '' : 's'} will change.` : 'Nothing has been changed yet.'}
+                                description={
+                                    changed.length
+                                        ? `${changed.length} detail${changed.length === 1 ? '' : 's'} will change.`
+                                        : 'Nothing has been changed yet.'
+                                }
                                 flush={changed.length > 0}
                             >
                                 {changed.length === 0 ? (
-                                    <p className="text-muted-foreground text-sm">Go back to a step and change the details you need to amend.</p>
+                                    <p className="text-muted-foreground text-sm">
+                                        Go back to a step and change the details you need to amend.
+                                    </p>
                                 ) : (
                                     <table className="w-full text-sm">
                                         <thead className="bg-muted/60 text-muted-foreground text-left text-xs tracking-wide uppercase">
@@ -301,8 +364,12 @@ export default function AmendOffer({ offer, dayCounts, activeBidders }: { offer:
                                             {changed.map((k) => (
                                                 <tr key={k} className="border-b last:border-0">
                                                     <td className="px-4 py-3 font-medium">{label(k)}</td>
-                                                    <td className="text-muted-foreground px-4 py-3 line-through decoration-rose-400/70">{display(k, initial[k])}</td>
-                                                    <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">{display(k, form.data.changes[k])}</td>
+                                                    <td className="text-muted-foreground px-4 py-3 line-through decoration-rose-400/70">
+                                                        {display(k, initial[k])}
+                                                    </td>
+                                                    <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                                                        {display(k, form.data.changes[k])}
+                                                    </td>
                                                     <td className="px-4 py-3 text-right whitespace-nowrap">
                                                         <Button type="button" variant="ghost" size="sm" onClick={() => show(stepOf(k))}>
                                                             <PencilLine className="size-4" /> Edit

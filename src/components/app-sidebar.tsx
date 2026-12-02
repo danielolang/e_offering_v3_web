@@ -53,6 +53,7 @@ export function navigationFor(user: AuthUser | null | undefined): NavGroup[] {
                         { title: 'Onboarding Requests', url: routePath('admin.onboarding.index'), icon: BadgeCheck },
                         { title: 'Users', url: routePath('admin.users.index'), icon: Users },
                         { title: 'Platform Fees', url: routePath('admin.fees.index'), icon: Wallet },
+                        { title: 'Banks', url: routePath('admin.banks.index'), icon: Building2 },
                         { title: 'Settings', url: routePath('admin.settings'), icon: Settings2 },
                     ],
                 },

@@ -1,3 +1,4 @@
+import { BankAccountFields } from '@/components/bank-account-fields';
 import { CommitmentSheet, type CommitmentValues } from '@/components/bids/commitment-sheet';
 import { Field, FileField, MoneyField, SelectField, TextField } from '@/components/form-field';
 import InputError from '@/components/input-error';
@@ -282,7 +283,7 @@ export default function BidForm({
         if (i === 3) {
             if (blank(d.bank_name)) e.bank_name = 'Enter the bank name.';
             if (blank(d.bank_account_name)) e.bank_account_name = 'Enter the account name.';
-            if (!/^\d{10}$/.test(d.bank_account_number)) e.bank_account_number = 'Enter a 10-digit NUBAN account number.';
+            if (!/^\d{10}$/.test(d.bank_account_number)) e.bank_account_number = 'Enter the account number.';
         }
         if (i === 4 && !d.signature_1 && !commitmentFiles.signature_1) e.signature_1 = 'Upload the first signature.';
         if (i === 5 && payees.length === 0) e.payee_id = 'No sponsor or receiving agent is available for this offer.';
@@ -696,47 +697,46 @@ export default function BidForm({
                             description="The account refunds are paid into."
                         >
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <TextField
-                                    label="Bank Name"
-                                    required
-                                    value={d.bank_name}
-                                    onChange={(v) => form.setData('bank_name', v)}
-                                    error={errors.bank_name}
-                                />
-                                <TextField
-                                    label="Branch"
-                                    value={d.branch}
-                                    onChange={(v) => form.setData('branch', v)}
-                                    error={errors.branch}
-                                />
-                                <TextField
-                                    label="Account No. (NUBAN)"
-                                    required
-                                    inputMode="numeric"
-                                    maxLength={10}
-                                    value={d.bank_account_number}
-                                    onChange={(v) => form.setData('bank_account_number', v.replace(/\D/g, '').slice(0, 10))}
-                                    error={errors.bank_account_number}
-                                />
-                                <TextField
-                                    label="City / State"
-                                    value={d.bank_city_state}
-                                    onChange={(v) => form.setData('bank_city_state', v)}
-                                    error={errors.bank_city_state}
-                                />
-                                <TextField
-                                    label="Account Name"
-                                    required
-                                    value={d.bank_account_name}
-                                    onChange={(v) => form.setData('bank_account_name', v)}
-                                    error={errors.bank_account_name}
-                                />
-                                <TextField
-                                    label="Security Dealer"
-                                    value={d.security_dealer}
-                                    onChange={(v) => form.setData('security_dealer', v)}
-                                    error={errors.security_dealer}
-                                />
+                                {/* Bank, account number and account name stay together in one column: the name is looked up from the other two. */}
+                                <div className="grid content-start gap-4">
+                                    <BankAccountFields
+                                        required
+                                        bankName={d.bank_name}
+                                        accountNumber={d.bank_account_number}
+                                        accountName={d.bank_account_name}
+                                        labels={{ accountNumber: 'Account Number' }}
+                                        errors={{
+                                            bankName: errors.bank_name,
+                                            accountNumber: errors.bank_account_number,
+                                            accountName: errors.bank_account_name
+                                        }}
+                                        onChange={(patch) => {
+                                            if (patch.bankName !== undefined) form.setData('bank_name', patch.bankName);
+                                            if (patch.accountNumber !== undefined) form.setData('bank_account_number', patch.accountNumber);
+                                            if (patch.accountName !== undefined) form.setData('bank_account_name', patch.accountName);
+                                        }}
+                                    />
+                                </div>
+                                <div className="grid content-start gap-4">
+                                    <TextField
+                                        label="Branch"
+                                        value={d.branch}
+                                        onChange={(v) => form.setData('branch', v)}
+                                        error={errors.branch}
+                                    />
+                                    <TextField
+                                        label="City / State"
+                                        value={d.bank_city_state}
+                                        onChange={(v) => form.setData('bank_city_state', v)}
+                                        error={errors.bank_city_state}
+                                    />
+                                    <TextField
+                                        label="Security Dealer"
+                                        value={d.security_dealer}
+                                        onChange={(v) => form.setData('security_dealer', v)}
+                                        error={errors.security_dealer}
+                                    />
+                                </div>
                             </div>
                         </Section>
                     )}

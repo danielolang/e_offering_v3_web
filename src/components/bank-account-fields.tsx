@@ -29,6 +29,11 @@ function loadDirectory(): Promise<Directory> {
     return directory;
 }
 
+/** Called after the admin changes the bank list, so the next form fetches it again. */
+export function forgetBanks(): void {
+    directory = null;
+}
+
 export function useBanks(): Directory & { loading: boolean } {
     const [state, setState] = useState<Directory & { loading: boolean }>({ banks: [], lookup: false, loading: true });
     useEffect(() => {
@@ -44,9 +49,11 @@ export function useBanks(): Directory & { loading: boolean } {
 type Check = { state: 'idle' | 'checking' | 'verified' | 'failed'; message?: string };
 
 /**
- * Bank, account number and account name for any form. The bank comes from the Paystack list;
- * once a bank is chosen and 10 digits are typed, the account name is fetched from the bank and
- * locked. If the bank list or the lookup is unavailable, the fields work as plain text.
+ * Bank, account number and account name for any form. The bank comes from the platform's bank
+ * list (Paystack's banks plus the banks FMDQ Admin maintains); once a bank is chosen and 10 digits
+ * are typed, the account name is fetched from the bank and locked. A bank without a code (added by
+ * the admin) has no lookup, so its account name is typed. If the bank list or the lookup is
+ * unavailable, the fields work as plain text.
  *
  * The form keeps storing the bank's name (not its code), as before.
  */
@@ -77,7 +84,9 @@ export function BankAccountFields({
 
     const bank = banks.find((b) => b.name.toLowerCase() === bankName.trim().toLowerCase());
     const complete = /^\d{10}$/.test(accountNumber);
-    const key = bank && complete ? `${bank.code}:${accountNumber}` : '';
+    // A bank the admin added without a code cannot be looked up.
+    const key = bank && bank.code && complete ? `${bank.code}:${accountNumber}` : '';
+    const noLookup = !!bank && !bank.code && lookup;
 
     // Details already saved are left as they are; only a change the user makes is looked up.
     const lastKey = useRef<string | null>(null);
@@ -196,6 +205,8 @@ export function BankAccountFields({
                         </span>
                     ) : check.state === 'failed' ? (
                         'Enter the account name as it appears at the bank.'
+                    ) : noLookup ? (
+                        'The account name cannot be checked for this bank. Enter it as it appears at the bank.'
                     ) : undefined
                 }
             >

@@ -1,5 +1,14 @@
 import { DecisionDialog } from '@/components/decision-dialog';
-import { AmendmentList, DocumentsPanel, OfferFacts, OfferHistory, type OfferDetailProps, PartiesPanel, ReturnedBanner, WorkflowTimeline } from '@/components/offers/offer-detail';
+import {
+    AmendmentList,
+    DocumentsPanel,
+    OfferFacts,
+    OfferHistory,
+    type OfferDetailProps,
+    PartiesPanel,
+    ReturnedBanner,
+    WorkflowTimeline
+} from '@/components/offers/offer-detail';
 import { PageHeader } from '@/components/page-header';
 import { Page, Section, Steps } from '@/components/section';
 import { StatCard } from '@/components/stat-card';
@@ -12,7 +21,15 @@ import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@/lib/app';
 import { BookOpenCheck, PencilLine, Rocket, Send } from 'lucide-react';
 
-const stepIndex: Record<string, number> = { draft: 0, returned: 0, pending_authorisation: 1, pending_admin_review: 1, approved: 2, live: 3, cancelled: 3 };
+const stepIndex: Record<string, number> = {
+    draft: 0,
+    returned: 0,
+    pending_authorisation: 1,
+    pending_admin_review: 1,
+    approved: 2,
+    live: 3,
+    cancelled: 3
+};
 
 /** Offer workspace for the TSP/RM: documents, submission, authorisation, launch, amendments. */
 export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolean }) {
@@ -27,7 +44,7 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
         <AppLayout
             breadcrumbs={[
                 { title: 'Offers', href: route('tsp.offers.index') },
-                { title: offer.reference, href: route('tsp.offers.show', offer.id) },
+                { title: offer.reference, href: route('tsp.offers.show', offer.id) }
             ]}
         >
             <Head title={offer.reference} />
@@ -36,7 +53,8 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                     title={offer.issuer_name}
                     description={
                         <span className="flex flex-wrap items-center gap-2">
-                            {offer.reference} · {offer.security_type_label} · {offer.price_discovery_label} <StatusBadge map={offerStatus} value={offer.phase} />
+                            {offer.reference} · {offer.security_type_label} · {offer.price_discovery_label}{' '}
+                            <StatusBadge map={offerStatus} value={offer.phase} />
                         </span>
                     }
                     actions={
@@ -52,7 +70,11 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                                 <DecisionDialog
                                     href={route('tsp.offers.submit', offer.id)}
                                     title="Submit for Approval"
-                                    description={missing.length > 0 ? `Still missing: ${missing.join(', ')}.` : 'Your Authoriser will be notified to review the offer.'}
+                                    description={
+                                        missing.length > 0
+                                            ? `Still missing: ${missing.join(', ')}.`
+                                            : 'Your Authoriser will be notified to review the offer.'
+                                    }
                                     trigger={
                                         <>
                                             <Send className="size-4" /> Submit for Approval
@@ -114,9 +136,19 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                 />
                 {/* Key figures first, straight under the title; the workflow progress follows. */}
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={formatOfferSize(offer)} />
+                    <StatCard
+                        variant="navy"
+                        label="Offer size"
+                        value={formatMoney(Number(offer.offer_size))}
+                        hint={formatOfferSize(offer)}
+                    />
                     <StatCard variant="gold" label="Bids received" value={props.bidStats.count} />
-                    <StatCard variant="navy" label="Total subscribed" value={formatCompact(props.bidStats.total)} hint={formatMoney(props.bidStats.total)} />
+                    <StatCard
+                        variant="navy"
+                        label="Total subscribed"
+                        value={formatMoney(props.bidStats.total)}
+                        hint={formatMoney(props.bidStats.total)}
+                    />
                 </div>
 
                 <Section>
@@ -129,7 +161,11 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                 </Section>
                 <div className="grid gap-6 lg:grid-cols-2">
                     <Section title="Supporting documents" description="Required for the selected security type.">
-                        <DocumentsPanel offer={offer} required={props.requiredDocuments} canUpload={inputter && (editable || canBeAmended)} />
+                        <DocumentsPanel
+                            offer={offer}
+                            required={props.requiredDocuments}
+                            canUpload={inputter && (editable || canBeAmended)}
+                        />
                     </Section>
                     <Section title="Approval workflow">
                         <WorkflowTimeline actions={props.workflow} />
@@ -138,10 +174,15 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                 <Section title="Receiving agents & co-sponsors">
                     <PartiesPanel offer={offer} />
                 </Section>
-                <Section title="Amendments" description="Changes after launch, each approved and recorded with original and amended values.">
+                <Section
+                    title="Amendments"
+                    description="Changes after launch, each approved and recorded with original and amended values."
+                >
                     <AmendmentList
                         amendments={offer.amendments ?? []}
-                        reviewRoute={(a) => (authoriser && a.status === 'pending_authorisation' ? route('tsp.amendments.review', a.id) : null)}
+                        reviewRoute={(a) =>
+                            authoriser && a.status === 'pending_authorisation' ? route('tsp.amendments.review', a.id) : null
+                        }
                     />
                 </Section>
                 <Section title="Audit trail">

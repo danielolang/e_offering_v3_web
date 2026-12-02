@@ -103,11 +103,20 @@ export interface Institution {
     suspended_at: string | null;
     created_at: string;
     users_count?: number;
-    users?: { id: number; name: string; email: string; phone: string | null; access_level: AccessLevel; status: string; last_login_at: string | null }[];
+    users?: {
+        id: number;
+        name: string;
+        email: string;
+        phone: string | null;
+        access_level: AccessLevel;
+        status: string;
+        last_login_at: string | null;
+    }[];
 }
 
 export type OfferStatus = 'draft' | 'pending_authorisation' | 'pending_admin_review' | 'returned' | 'approved' | 'live' | 'cancelled';
-export type AllotmentStatus = 'draft' | 'pending_authorisation' | 'returned' | 'sec_pending' | 'sec_rejected' | 'approved' | 'lodged' | 'cancelled';
+export type AllotmentStatus =
+    'draft' | 'pending_authorisation' | 'returned' | 'sec_pending' | 'sec_rejected' | 'approved' | 'lodged' | 'cancelled';
 
 export interface OfferDocument {
     id: number;
@@ -157,7 +166,15 @@ export interface Amendment {
 export interface Allotment {
     id: number;
     offer_id: number;
-    method: { method: string; pro_rata_option?: number | null; fcfs_option?: 'standard' | 'guaranteed' | null; shares?: Record<string, string | number>; components?: string[]; guaranteed_bid_ids?: number[]; guaranteed_classes?: string[] };
+    method: {
+        method: string;
+        pro_rata_option?: number | null;
+        fcfs_option?: 'standard' | 'guaranteed' | null;
+        shares?: Record<string, string | number>;
+        components?: string[];
+        guaranteed_bid_ids?: number[];
+        guaranteed_classes?: string[];
+    };
     method_label: string;
     final_rate: string | null;
     issue_size: string;
@@ -275,7 +292,15 @@ export interface Bid {
     submitted_at: string;
     revoked_at: string | null;
     offer?: Offer;
-    events?: { id: number; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; comment: string | null; created_at: string; user?: { name: string } | null }[];
+    events?: {
+        id: number;
+        action: string;
+        before: Record<string, unknown> | null;
+        after: Record<string, unknown> | null;
+        comment: string | null;
+        created_at: string;
+        user?: { name: string } | null;
+    }[];
 }
 
 export interface PayeeOption {

@@ -1,6 +1,15 @@
 import { confirmSubmit } from '@/lib/alert';
 import { DecisionDialog } from '@/components/decision-dialog';
-import { AmendmentList, DocumentsPanel, OfferFacts, OfferHistory, type OfferDetailProps, PartiesPanel, ReturnedBanner, WorkflowTimeline } from '@/components/offers/offer-detail';
+import {
+    AmendmentList,
+    DocumentsPanel,
+    OfferFacts,
+    OfferHistory,
+    type OfferDetailProps,
+    PartiesPanel,
+    ReturnedBanner,
+    WorkflowTimeline
+} from '@/components/offers/offer-detail';
 import { PageHeader } from '@/components/page-header';
 import { Page, Section } from '@/components/section';
 import { StatCard } from '@/components/stat-card';
@@ -33,7 +42,7 @@ export default function AdminOfferShow(props: OfferDetailProps & { notes: OfferN
         <AppLayout
             breadcrumbs={[
                 { title: 'Offers', href: route('admin.offers.index') },
-                { title: offer.reference, href: route('admin.offers.show', offer.id) },
+                { title: offer.reference, href: route('admin.offers.show', offer.id) }
             ]}
         >
             <Head title={offer.reference} />
@@ -42,7 +51,8 @@ export default function AdminOfferShow(props: OfferDetailProps & { notes: OfferN
                     title={offer.issuer_name}
                     description={
                         <span className="flex flex-wrap items-center gap-2">
-                            {offer.reference} · {offer.security_type_label} · {offer.institution?.name} <StatusBadge map={offerStatus} value={offer.phase} />
+                            {offer.reference} · {offer.security_type_label} · {offer.institution?.name}{' '}
+                            <StatusBadge map={offerStatus} value={offer.phase} />
                         </span>
                     }
                     actions={
@@ -71,9 +81,14 @@ export default function AdminOfferShow(props: OfferDetailProps & { notes: OfferN
                 />
                 <ReturnedBanner offer={offer} />
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={formatOfferSize(offer)} />
+                    <StatCard
+                        variant="navy"
+                        label="Offer size"
+                        value={formatMoney(Number(offer.offer_size))}
+                        hint={formatOfferSize(offer)}
+                    />
                     <StatCard variant="gold" label="Bids" value={props.bidStats.count} />
-                    <StatCard variant="navy" label="Total subscribed" value={formatCompact(props.bidStats.total)} />
+                    <StatCard variant="navy" label="Total subscribed" value={formatMoney(props.bidStats.total)} />
                 </div>
                 <Section title="Offer details">
                     <OfferFacts offer={offer} />
@@ -103,14 +118,36 @@ export default function AdminOfferShow(props: OfferDetailProps & { notes: OfferN
                         className="space-y-3"
                         onSubmit={async (e) => {
                             e.preventDefault();
-                            if (!(await confirmSubmit({ title: 'Add This Note?', text: 'The note is saved to the offer for FMDQ admins only.', confirmText: 'Yes, Add Note' }))) return;
-                            noteForm.post(route('admin.offers.notes', offer.id), { preserveScroll: true, onSuccess: () => noteForm.reset() });
+                            if (
+                                !(await confirmSubmit({
+                                    title: 'Add This Note?',
+                                    text: 'The note is saved to the offer for FMDQ admins only.',
+                                    confirmText: 'Yes, Add Note'
+                                }))
+                            )
+                                return;
+                            noteForm.post(route('admin.offers.notes', offer.id), {
+                                preserveScroll: true,
+                                onSuccess: () => noteForm.reset()
+                            });
                         }}
                     >
-                        <TextField label="Title" required value={noteForm.data.title} onChange={(v) => noteForm.setData('title', v)} error={noteForm.errors.title} />
+                        <TextField
+                            label="Title"
+                            required
+                            value={noteForm.data.title}
+                            onChange={(v) => noteForm.setData('title', v)}
+                            error={noteForm.errors.title}
+                        />
                         <div className="grid gap-1.5">
                             <Label htmlFor="note-body">Note</Label>
-                            <Textarea id="note-body" rows={3} required value={noteForm.data.body} onChange={(e) => noteForm.setData('body', e.target.value)} />
+                            <Textarea
+                                id="note-body"
+                                rows={3}
+                                required
+                                value={noteForm.data.body}
+                                onChange={(e) => noteForm.setData('body', e.target.value)}
+                            />
                             <InputError message={noteForm.errors.body} />
                         </div>
                         <Button type="submit" disabled={noteForm.processing}>

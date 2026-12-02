@@ -45,6 +45,7 @@ const MainRoutes: AppRoute[] = [
     { path: '/admin/onboarding/:institution', page: 'admin/onboarding/show', api: true, auth: true },
     { path: '/admin/users', page: 'admin/users/index', api: true, auth: true },
     { path: '/admin/fees', page: 'admin/fees/index', api: true, auth: true },
+    { path: '/admin/banks', page: 'admin/banks/index', api: true, auth: true },
     { path: '/admin/settings', page: 'admin/settings', api: true, auth: true },
 
     { path: '/tsp/registration', page: 'tsp/registration', api: true, auth: true, onArrive: finishGatewayPayment },

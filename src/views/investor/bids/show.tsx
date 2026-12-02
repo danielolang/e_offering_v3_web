@@ -72,7 +72,7 @@ export default function BidShow({
             ]}
         >
             <Head title={bid.reference} />
-            <Page className="max-w-5xl">
+            <Page className="mx-auto w-full max-w-5xl">
                 <PageHeader
                     title={offer.issuer_name}
                     description={
