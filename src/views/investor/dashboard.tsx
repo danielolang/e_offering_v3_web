@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/page-header';
 import { Page, Section } from '@/components/section';
 import { StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
+import { type MaturityFilters, type MaturityOptions, type MaturityRow, UpcomingMaturitiesTable } from '@/components/upcoming-maturities';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { formatCompact, formatDateTime, formatMoney, formatRelative } from '@/lib/format';
@@ -30,6 +31,9 @@ interface Props {
     openOffers: Offer[];
     bids: BidRow[];
     notifications: AppNotification[];
+    upcomingMaturities?: MaturityRow[];
+    maturityFilters?: MaturityFilters;
+    maturityOptions?: MaturityOptions;
 }
 
 export function bidColumns() {
@@ -65,7 +69,7 @@ export function bidColumns() {
 }
 
 /** CR s6.3 investor dashboard. */
-export default function InvestorDashboard({ stats, portfolio, openOffers, bids, notifications }: Props) {
+export default function InvestorDashboard({ stats, portfolio, openOffers, bids, notifications, upcomingMaturities = [], maturityFilters, maturityOptions }: Props) {
     const { auth } = usePage<SharedData>().props;
 
     return (
@@ -98,6 +102,18 @@ export default function InvestorDashboard({ stats, portfolio, openOffers, bids, 
                             ))}
                         </div>
                     )}
+                </Section>
+
+                <Section title="Upcoming maturities (30-day)" description="Your holdings that mature within the next 30 days." flush>
+                    <UpcomingMaturitiesTable
+                        rows={upcomingMaturities}
+                        offerHref={(m) => route('investor.offers.show', m.id)}
+                        amountHeader="Amount allotted"
+                        filters={maturityFilters}
+                        options={maturityOptions}
+                        dashboardRoute="investor.dashboard"
+                        exportRoute="investor.maturities.export"
+                    />
                 </Section>
 
                 <div className="grid gap-6 xl:grid-cols-3">

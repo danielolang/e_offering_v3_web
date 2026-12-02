@@ -11,7 +11,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { formatCompact, formatDateTime, formatMoney } from '@/lib/format';
+import { formatCompact, formatDateTime, formatMoney, formatOfferSize } from '@/lib/format';
 import { offerStatus } from '@/lib/labels';
 import { Head, useForm } from '@/lib/app';
 
@@ -71,7 +71,7 @@ export default function AdminOfferShow(props: OfferDetailProps & { notes: OfferN
                 />
                 <ReturnedBanner offer={offer} />
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={formatMoney(offer.offer_size)} />
+                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={formatOfferSize(offer)} />
                     <StatCard variant="gold" label="Bids" value={props.bidStats.count} />
                     <StatCard variant="navy" label="Total subscribed" value={formatCompact(props.bidStats.total)} />
                 </div>

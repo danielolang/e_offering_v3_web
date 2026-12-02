@@ -1,4 +1,5 @@
 import { confirmSubmit } from '@/lib/alert';
+import { BankAccountFields } from '@/components/bank-account-fields';
 import { FileField, TextField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { DetailList, Page, Section, Steps } from '@/components/section';
@@ -178,6 +179,9 @@ export default function Registration({ institution, feeEnabled, fullAccess, invo
                                 <TextField
                                     label="Contact Number"
                                     required
+                                    type="tel"
+                                    maxLength={16}
+                                    placeholder="e.g. 08012345678"
                                     value={details.data.contact_phone}
                                     onChange={(v) => details.setData('contact_phone', v)}
                                     error={details.errors.contact_phone}
@@ -187,30 +191,22 @@ export default function Registration({ institution, feeEnabled, fullAccess, invo
                                 Default account for investor payments
                             </p>
                             <div className="grid gap-4 sm:grid-cols-3">
-                                <TextField
-                                    label="Bank Name"
+                                {/* Bank from the Paystack list; the account name is fetched once 10 digits are typed. */}
+                                <BankAccountFields
                                     required
-                                    value={details.data.bank_name}
-                                    onChange={(v) => details.setData('bank_name', v)}
-                                    error={details.errors.bank_name}
-                                />
-                                <TextField
-                                    label="Account Name"
-                                    required
-                                    value={details.data.bank_account_name}
-                                    onChange={(v) => details.setData('bank_account_name', v)}
-                                    error={details.errors.bank_account_name}
-                                />
-                                <TextField
-                                    label="Account Number"
-                                    required
-                                    placeholder=""
-                                    maxLength={10}
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    value={details.data.bank_account_number}
-                                    onChange={(v) => details.setData('bank_account_number', v.replace(/\D/g, '').slice(0, 10))}
-                                    error={details.errors.bank_account_number}
+                                    bankName={details.data.bank_name}
+                                    accountNumber={details.data.bank_account_number}
+                                    accountName={details.data.bank_account_name}
+                                    errors={{
+                                        bankName: details.errors.bank_name,
+                                        accountNumber: details.errors.bank_account_number,
+                                        accountName: details.errors.bank_account_name
+                                    }}
+                                    onChange={(patch) => {
+                                        if (patch.bankName !== undefined) details.setData('bank_name', patch.bankName);
+                                        if (patch.accountNumber !== undefined) details.setData('bank_account_number', patch.accountNumber);
+                                        if (patch.accountName !== undefined) details.setData('bank_account_name', patch.accountName);
+                                    }}
                                 />
                             </div>
                             <div className="flex justify-end">

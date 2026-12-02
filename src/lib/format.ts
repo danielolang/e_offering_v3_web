@@ -85,6 +85,20 @@ export function formatMoney(value: string | number | null | undefined, decimals 
     return '₦' + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+/** Offer size as the sponsor set it: "₦5,000,000.00" when fixed, "Up to ₦5,000,000.00" otherwise. */
+export function formatOfferSize(
+    offer: { offer_size: string | number | null | undefined; offer_size_type?: string | null },
+    options: { decimals?: number; compact?: boolean } = {}
+): string {
+    const amount = options.compact ? formatCompact(Number(offer.offer_size)) : formatMoney(offer.offer_size, options.decimals ?? 2);
+    return offer.offer_size_type === 'fixed' ? amount : `Up to ${amount}`;
+}
+
+/** "Fixed" or "Up to". */
+export function offerSizeTypeLabel(type: string | null | undefined): string {
+    return type === 'fixed' ? 'Fixed' : 'Up to';
+}
+
 /** "₦1.5bn", "₦250m", "₦12.4k" for charts and KPI tiles. */
 export function formatCompact(value: number, currency = true): string {
     const abs = Math.abs(value);

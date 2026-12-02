@@ -6,7 +6,7 @@ import InputError from '@/components/input-error';
 import { DetailList, Section } from '@/components/section';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatDateTime, formatMoney, formatRate } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, formatOfferSize, formatRate } from '@/lib/format';
 import { amendableLabels, amendmentStatus, categoryLabel, stageLabel } from '@/lib/labels';
 import { type Amendment, type AuditLog, type Offer, type WorkflowAction } from '@/types';
 import { router, useForm } from '@/lib/app';
@@ -66,7 +66,7 @@ export function OfferFacts({ offer }: { offer: Offer }) {
                     value: `${offer.issue_description}${offer.issue_series ? ` (${offer.issue_series})` : ''}`,
                     wide: true
                 },
-                { label: 'Offer size', value: `Up to ${formatMoney(offer.offer_size)}` },
+                { label: 'Offer size', value: formatOfferSize(offer) },
                 { label: 'Minimum subscription threshold', value: `${Number(offer.min_subscription_threshold)}%` },
                 {
                     label: 'Minimum subscription / increments',

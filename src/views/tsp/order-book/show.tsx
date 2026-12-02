@@ -9,7 +9,7 @@ import { StatusBadge, ToneBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/app-layout';
-import { formatCompact, formatDateTime, formatMoney, formatRate, toNumber } from '@/lib/format';
+import { formatCompact, formatDateTime, formatMoney, formatOfferSize, formatRate, toNumber } from '@/lib/format';
 import { categoryLabel, offerStatus, paymentStatus, subscriptionStatus } from '@/lib/labels';
 import { type Bid, type BookSummary, type Offer } from '@/types';
 import { Head, Link, router } from '@/lib/app';
@@ -209,7 +209,7 @@ export default function OrderBookShow({ offer, bids, summary, filters, canConfir
                         variant="gold"
                         label="Offer size"
                         value={formatMoney(summary.offer_size)}
-                        hint={`Up to ${formatMoney(summary.offer_size)}`}
+                        hint={formatOfferSize(summary)}
                     />
                     <StatCard variant="navy" label="Total bids" value={summary.bids_count} hint={`${summary.investors_count} investors`} />
                     <StatCard

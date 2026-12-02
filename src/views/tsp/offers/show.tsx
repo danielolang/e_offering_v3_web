@@ -6,7 +6,7 @@ import { StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { formatCompact, formatMoney } from '@/lib/format';
+import { formatCompact, formatMoney, formatOfferSize } from '@/lib/format';
 import { offerStatus } from '@/lib/labels';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@/lib/app';
@@ -114,7 +114,7 @@ export default function TspOfferShow(props: OfferDetailProps & { isOwner: boolea
                 />
                 {/* Key figures first, straight under the title; the workflow progress follows. */}
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={`Up to ${formatMoney(offer.offer_size)}`} />
+                    <StatCard variant="navy" label="Offer size" value={formatMoney(Number(offer.offer_size))} hint={formatOfferSize(offer)} />
                     <StatCard variant="gold" label="Bids received" value={props.bidStats.count} />
                     <StatCard variant="navy" label="Total subscribed" value={formatCompact(props.bidStats.total)} hint={formatMoney(props.bidStats.total)} />
                 </div>
