@@ -33,7 +33,7 @@ export default function AdminDashboard({ stats, offers, activity, adminReviewEna
                     <StatCard variant="navy" label="Open offers" value={stats.open_offers} hint={`${stats.live_offers} launched in total`} href={route('admin.offers.index', { status: 'live' })} />
                     <StatCard variant="gold" label="Transaction sponsors" value={stats.sponsors} href={route('admin.users.index', { type: 'tsp' })} />
                     <StatCard variant="navy" label="Investors" value={stats.investors} href={route('admin.users.index', { type: 'investor' })} />
-                    <StatCard variant="gold" label="Total subscribed" value={formatCompact(stats.total_subscribed)} hint={formatMoney(stats.total_subscribed)} />
+                    <StatCard variant="gold" label="Total subscribed" value={formatMoney(stats.total_subscribed)} hint={formatMoney(stats.total_subscribed)} />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -67,7 +67,7 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
             csd_name: [c.csd_name, rules.max(60)],
             csd_account_number: [c.csd_account_number, rules.max(40)],
             bank_name: [c.bank_name, rules.max(100)],
-            bank_account_number: [c.bank_account_number, rules.digits(10, 'The NUBAN account number must be exactly 10 digits.')],
+            bank_account_number: [c.bank_account_number, rules.digits(10, 'The account number must be exactly 10 digits.')],
             bank_account_name: [c.bank_account_name, rules.max(191)],
             terms: [c.terms, rules.accepted('You must accept the terms and conditions.')]
         })
@@ -83,7 +83,9 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
                 >
                     <ArrowLeft className="text-gold size-4" /> Account types
                 </Link>
-                <div className="tracking-wide uppercase"><Steps steps={['Verify BVN', 'Your details']} current={verified ? 1 : 0} /></div>
+                <div className="tracking-wide uppercase">
+                    <Steps steps={['Verify BVN', 'Your details']} current={verified ? 1 : 0} />
+                </div>
             </div>
 
             {!verified ? (
@@ -229,7 +231,7 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
                             {...completeLive.bind('bank_name')}
                         />
                         <TextField
-                            label="Account Number (NUBAN)"
+                            label="Account Number"
                             inputMode="numeric"
                             maxLength={10}
                             value={c.bank_account_number}

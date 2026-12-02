@@ -17,7 +17,20 @@ import { formatDate, formatDateTime, formatMoney, formatOfferSize, toInputDateTi
 import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { type CoSponsor, type InvestorCategory, type Offer, type ReceivingAgent } from '@/types';
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Download, LoaderCircle, PencilLine, Plus, Save, Send, Trash2, Upload } from 'lucide-react';
+import {
+    AlertCircle,
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    Download,
+    LoaderCircle,
+    PencilLine,
+    Plus,
+    Save,
+    Send,
+    Trash2,
+    Upload
+} from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface SecurityType {
@@ -56,6 +69,10 @@ const rateLabel = (type: string) =>
         non_interest: 'Rental / profit-sharing rate'
     })[type] ?? 'Coupon rate';
 
+/** Every rate is a percentage; a share price (equities, depository receipts) is an amount. */
+const rateIsPercent = (type: string) => rateLabel(type) !== 'Share price';
+const rateFieldLabel = (type: string) => (rateIsPercent(type) ? `${rateLabel(type)} (%)` : rateLabel(type));
+
 const dateOnly = (v: string | null | undefined) => (v ? v.slice(0, 10) : '');
 /** 'YYYY-MM-DD' of the next calendar day, built from parts so time zones cannot shift it. */
 const dayAfter = (day: string | undefined) => {
@@ -72,11 +89,35 @@ const STEPS = [
     { title: 'Issuer & Security', fields: ['issuer_name', 'issuer_type', 'security_type', 'issue_description', 'issue_series'] },
     {
         title: 'Offer Terms',
-        fields: ['offer_size', 'min_subscription_threshold', 'min_subscription_amount', 'subsequent_increment', 'open_at', 'close_at', 'tenor', 'day_count_fraction']
+        fields: [
+            'offer_size',
+            'min_subscription_threshold',
+            'min_subscription_amount',
+            'subsequent_increment',
+            'open_at',
+            'close_at',
+            'tenor',
+            'day_count_fraction'
+        ]
     },
-    { title: 'Price Discovery', fields: ['price_discovery_method', 'rate', 'rate_min', 'rate_max', 'implied_yield', 'issue_price', 'maturity_date', 'allotment_date'] },
+    {
+        title: 'Price Discovery',
+        fields: [
+            'price_discovery_method',
+            'rate',
+            'rate_min',
+            'rate_max',
+            'implied_yield',
+            'issue_price',
+            'maturity_date',
+            'allotment_date'
+        ]
+    },
     { title: 'Investor Universe', fields: ['investor_universe'] },
-    { title: 'Payment & Parties', fields: ['bank_name', 'bank_account_name', 'bank_account_number', 'uses_receiving_agents', 'receiving_agents', 'co_sponsors'] },
+    {
+        title: 'Payment & Parties',
+        fields: ['bank_name', 'bank_account_name', 'bank_account_number', 'uses_receiving_agents', 'receiving_agents', 'co_sponsors']
+    },
     { title: 'Documents', fields: ['new_documents', 'remove_documents', 'documents'] },
     { title: 'Review & Send', fields: [] as string[] }
 ];
@@ -162,7 +203,9 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
     const toggleUniverse = (c: InvestorCategory) =>
         form.setData(
             'investor_universe',
-            form.data.investor_universe.includes(c) ? form.data.investor_universe.filter((x) => x !== c) : [...form.data.investor_universe, c]
+            form.data.investor_universe.includes(c)
+                ? form.data.investor_universe.filter((x) => x !== c)
+                : [...form.data.investor_universe, c]
         );
 
     const setAgent = (i: number, patch: Partial<(typeof form.data.receiving_agents)[number]>) =>
@@ -231,30 +274,39 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
         }
         if (i === 2) {
             if (blank(d.price_discovery_method)) e.price_discovery_method = 'Select the price-discovery method.';
-            if (d.price_discovery_method === 'fixed_rate' && !(num(d.rate) > 0)) e.rate = `Enter the ${rateLabel(d.security_type).toLowerCase()}.`;
+            if (d.price_discovery_method === 'fixed_rate' && !(num(d.rate) > 0))
+                e.rate = `Enter the ${rateLabel(d.security_type).toLowerCase()}.`;
+            const pct = rateIsPercent(d.security_type);
+            if (pct && d.price_discovery_method === 'fixed_rate' && num(d.rate) > 100)
+                e.rate = `The ${rateLabel(d.security_type).toLowerCase()} is a percentage and cannot be above 100.`;
             if (d.price_discovery_method === 'book_building') {
                 if (!(num(d.rate_min) > 0)) e.rate_min = 'Enter the minimum of the range.';
                 if (!(num(d.rate_max) > 0)) e.rate_max = 'Enter the maximum of the range.';
                 else if (num(d.rate_max) < num(d.rate_min)) e.rate_max = 'The maximum must not be below the minimum.';
+                else if (pct && num(d.rate_max) > 100) e.rate_max = 'The maximum is a percentage and cannot be above 100.';
             }
             if (!(num(d.implied_yield) >= 0)) e.implied_yield = 'Enter the implied yield.';
             if (!(num(d.issue_price) > 0)) e.issue_price = 'Enter the issue price per unit.';
             if (hasTenor && blank(d.maturity_date)) e.maturity_date = 'Pick the indicative maturity date.';
-            else if (!blank(d.maturity_date) && closeDay && d.maturity_date <= closeDay) e.maturity_date = 'The maturity date must be after the offer close date.';
+            else if (!blank(d.maturity_date) && closeDay && d.maturity_date <= closeDay)
+                e.maturity_date = 'The maturity date must be after the offer close date.';
             if (blank(d.allotment_date)) e.allotment_date = 'Pick the indicative allotment date.';
-            else if (closeDay && d.allotment_date < closeDay) e.allotment_date = 'The allotment date must be on or after the offer close date.';
+            else if (closeDay && d.allotment_date < closeDay)
+                e.allotment_date = 'The allotment date must be on or after the offer close date.';
         }
         if (i === 3 && d.investor_universe.length === 0) e.investor_universe = 'Select at least one investor category.';
         if (i === 4) {
             if (blank(d.bank_name)) e.bank_name = 'Enter the bank name.';
             if (blank(d.bank_account_name)) e.bank_account_name = 'Enter the account name.';
             if (!/^\d{10}$/.test(String(d.bank_account_number))) e.bank_account_number = 'Enter the 10-digit account number.';
-            if (d.uses_receiving_agents && d.receiving_agents.length === 0) e.receiving_agents = 'Add at least one receiving agent, or switch receiving agents off.';
+            if (d.uses_receiving_agents && d.receiving_agents.length === 0)
+                e.receiving_agents = 'Add at least one receiving agent, or switch receiving agents off.';
             if (d.uses_receiving_agents)
                 d.receiving_agents.forEach((a, idx) => {
                     if (blank(a.name)) e[`receiving_agents.${idx}.name`] = 'Enter the agent name.';
                     else if (blank(a.bank_account_name)) e[`receiving_agents.${idx}.bank_account_name`] = 'Enter the agent account name.';
-                    else if (!/^\d{10}$/.test(a.bank_account_number)) e[`receiving_agents.${idx}.bank_account_number`] = 'Enter the 10-digit agent account number.';
+                    else if (!/^\d{10}$/.test(a.bank_account_number))
+                        e[`receiving_agents.${idx}.bank_account_number`] = 'Enter the 10-digit agent account number.';
                 });
             d.co_sponsors.forEach((c, idx) => {
                 if (!c.institution_id) e[`co_sponsors.${idx}.institution_id`] = 'Select the co-sponsor.';
@@ -334,13 +386,17 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
         const confirmed = await confirmSubmit(
             send
                 ? {
-                    title: sending ? 'Send for Approval?' : 'Documents Missing',
-                    text: sending
-                        ? `${name} and its ${required.length} supporting document(s) will be saved and sent to your Authoriser for approval.`
-                        : `${missingDocs.join(', ')} ${missingDocs.length > 1 ? 'are' : 'is'} still missing, so ${name} will be saved as a draft. Add the missing document(s), then send it for approval.`,
-                    confirmText: sending ? 'Yes, Send' : 'Save as Draft'
-                }
-                : { title: 'Save Draft?', text: `${name} will be saved as a draft for you to complete and send for approval.`, confirmText: 'Yes, Save' }
+                      title: sending ? 'Send for Approval?' : 'Documents Missing',
+                      text: sending
+                          ? `${name} and its ${required.length} supporting document(s) will be saved and sent to your Authoriser for approval.`
+                          : `${missingDocs.join(', ')} ${missingDocs.length > 1 ? 'are' : 'is'} still missing, so ${name} will be saved as a draft. Add the missing document(s), then send it for approval.`,
+                      confirmText: sending ? 'Yes, Send' : 'Save as Draft'
+                  }
+                : {
+                      title: 'Save Draft?',
+                      text: `${name} will be saved as a draft for you to complete and send for approval.`,
+                      confirmText: 'Yes, Save'
+                  }
         );
         if (!confirmed) return;
         form.transform((values) => ({
@@ -371,16 +427,18 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
         method === 'fixed_rate'
             ? `${form.data.rate}%`
             : method === 'book_building'
-                ? `${form.data.rate_min}% – ${form.data.rate_max}%`
-                : method === 'competitive'
-                    ? 'Set at allotment'
-                    : '—';
+              ? `${form.data.rate_min}% – ${form.data.rate_max}%`
+              : method === 'competitive'
+                ? 'Set at allotment'
+                : '—';
 
     return (
         <AppLayout
             breadcrumbs={[
                 { title: 'Offers', href: route('tsp.offers.index') },
-                editing ? { title: offer!.reference, href: route('tsp.offers.show', offer!.id) } : { title: 'Create Offer', href: route('tsp.offers.create') }
+                editing
+                    ? { title: offer!.reference, href: route('tsp.offers.show', offer!.id) }
+                    : { title: 'Create Offer', href: route('tsp.offers.create') }
             ]}
         >
             <Head title={editing ? 'Edit Offer' : 'Create Offer'} />
@@ -395,7 +453,10 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                 <WizardSteps
                     steps={STEPS.map((s, i) => ({
                         title: s.title,
-                        badge: i === DOCUMENTS_STEP && required.length > 0 ? `${required.length - missingDocs.length}/${required.length}` : undefined
+                        badge:
+                            i === DOCUMENTS_STEP && required.length > 0
+                                ? `${required.length - missingDocs.length}/${required.length}`
+                                : undefined
                     }))}
                     current={step}
                     reached={reached}
@@ -428,7 +489,11 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
 
                 <form onSubmit={submit} noValidate className="space-y-6">
                     {step === 0 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Issuer and Security" description="Who is issuing, and what is being offered.">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Issuer and Security"
+                            description="Who is issuing, and what is being offered."
+                        >
                             <div className="space-y-4">
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <TextField
@@ -458,19 +523,27 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 onClick={() => chooseType(key)}
                                                 className={cn(
                                                     'rounded-lg border px-3 py-2.5 text-left text-sm transition',
-                                                    form.data.security_type === key ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white' : 'hover:border-navy/40'
+                                                    form.data.security_type === key
+                                                        ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white'
+                                                        : 'hover:border-navy/40'
                                                 )}
                                             >
                                                 {t.label}
                                                 {key === 'depository_receipts' && <span className="text-gold ml-1 text-xs">New</span>}
-                                                <span className="text-muted-foreground mt-0.5 block text-xs font-normal">{t.documents.length} supporting document(s)</span>
+                                                <span className="text-muted-foreground mt-0.5 block text-xs font-normal">
+                                                    {t.documents.length} supporting document(s)
+                                                </span>
                                             </button>
                                         ))}
                                     </div>
                                 </Field>
                                 <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
                                     <Field label="Issue Description" required error={errors.issue_description}>
-                                        <Textarea rows={2} value={form.data.issue_description} onChange={(e) => form.setData('issue_description', e.target.value)} />
+                                        <Textarea
+                                            rows={2}
+                                            value={form.data.issue_description}
+                                            onChange={(e) => form.setData('issue_description', e.target.value)}
+                                        />
                                     </Field>
                                     <TextField
                                         label="Issue Series"
@@ -484,7 +557,11 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                     )}
 
                     {step === 1 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Offer Terms" description="Size, subscription limits and the offer window.">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Offer Terms"
+                            description="Size, subscription limits and the offer window."
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <MoneyField
                                     label="Offer Size"
@@ -560,7 +637,11 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                     onChange={(v) => form.setData('tenor', v)}
                                     error={errors.tenor}
                                     placeholder={(type?.has_tenor ?? true) ? 'e.g. 270 days, 5 years' : 'Optional'}
-                                    hint={(type?.has_tenor ?? true) ? undefined : `Not usually applicable for ${type?.label}; leave blank if none.`}
+                                    hint={
+                                        (type?.has_tenor ?? true)
+                                            ? undefined
+                                            : `Not usually applicable for ${type?.label}; leave blank if none.`
+                                    }
                                 />
                                 <SelectField
                                     label="Day Count Fraction"
@@ -575,7 +656,11 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                     )}
 
                     {step === 2 && (
-                        <Section className="[&_h2]:tracking-wide [&_h2]:uppercase" title="Price Discovery" description="Fields differ slightly by method (CR s4.3).">
+                        <Section
+                            className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                            title="Price Discovery"
+                            description="Fields differ slightly by method (CR s4.3)."
+                        >
                             <div className="space-y-4">
                                 <Field label="Price-Discovery Method" required error={errors.price_discovery_method}>
                                     <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
@@ -585,10 +670,14 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 type="button"
                                                 role="radio"
                                                 aria-checked={method === key}
-                                                onClick={() => form.setData('price_discovery_method', key as Offer['price_discovery_method'])}
+                                                onClick={() =>
+                                                    form.setData('price_discovery_method', key as Offer['price_discovery_method'])
+                                                }
                                                 className={cn(
                                                     'rounded-lg border px-3 py-2.5 text-left text-sm transition',
-                                                    method === key ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white' : 'hover:border-navy/40'
+                                                    method === key
+                                                        ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white'
+                                                        : 'hover:border-navy/40'
                                                 )}
                                             >
                                                 {label}
@@ -600,9 +689,12 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     {method === 'fixed_rate' && (
                                         <TextField
-                                            label={rateLabel(form.data.security_type)}
+                                            label={rateFieldLabel(form.data.security_type)}
                                             type="number"
                                             step="0.0001"
+                                            min="0"
+                                            max={rateIsPercent(form.data.security_type) ? '100' : undefined}
+                                            placeholder={rateIsPercent(form.data.security_type) ? 'e.g. 12.5' : undefined}
                                             required
                                             value={form.data.rate}
                                             onChange={(v) => form.setData('rate', v)}
@@ -610,7 +702,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                         />
                                     )}
                                     {method === 'competitive' && (
-                                        <Field label={rateLabel(form.data.security_type)}>
+                                        <Field label={rateFieldLabel(form.data.security_type)}>
                                             <p className="text-muted-foreground py-2 text-sm">
                                                 Not captured now; investors bid their rates and you enter the final rate at allotment.
                                             </p>
@@ -619,7 +711,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                     {method === 'book_building' && (
                                         <div className="grid grid-cols-2 gap-3">
                                             <TextField
-                                                label={`${rateLabel(form.data.security_type)} – Minimum`}
+                                                label={`${rateFieldLabel(form.data.security_type)} – Minimum`}
                                                 type="number"
                                                 step="0.0001"
                                                 required
@@ -628,7 +720,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 error={errors.rate_min}
                                             />
                                             <TextField
-                                                label="Maximum"
+                                                label={rateIsPercent(form.data.security_type) ? 'Maximum (%)' : 'Maximum'}
                                                 type="number"
                                                 step="0.0001"
                                                 required
@@ -698,10 +790,15 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                         key={c}
                                         className={cn(
                                             'flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition',
-                                            form.data.investor_universe.includes(c) ? 'border-navy bg-navy/5 dark:border-primary dark:bg-primary/10' : 'hover:border-navy/30'
+                                            form.data.investor_universe.includes(c)
+                                                ? 'border-navy bg-navy/5 dark:border-primary dark:bg-primary/10'
+                                                : 'hover:border-navy/30'
                                         )}
                                     >
-                                        <Checkbox checked={form.data.investor_universe.includes(c)} onCheckedChange={() => toggleUniverse(c)} />
+                                        <Checkbox
+                                            checked={form.data.investor_universe.includes(c)}
+                                            onCheckedChange={() => toggleUniverse(c)}
+                                        />
                                         {options.categories[c]}
                                     </label>
                                 ))}
@@ -753,8 +850,19 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                         <Download className="size-4" /> Excel Template
                                                     </a>
                                                 </Button>
-                                                <Button type="button" variant="outline" size="sm" disabled={importing} onClick={() => fileRef.current?.click()}>
-                                                    {importing ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />} Import from Excel
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={importing}
+                                                    onClick={() => fileRef.current?.click()}
+                                                >
+                                                    {importing ? (
+                                                        <LoaderCircle className="size-4 animate-spin" />
+                                                    ) : (
+                                                        <Upload className="size-4" />
+                                                    )}{' '}
+                                                    Import from Excel
                                                 </Button>
                                                 <input
                                                     ref={fileRef}
@@ -786,7 +894,12 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                             )}
                                             {form.data.receiving_agents.map((a, i) => (
                                                 <div key={i} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[1fr_auto]">
-                                                    <Input placeholder="Agent name" value={a.name} onChange={(e) => setAgent(i, { name: e.target.value })} aria-label="Agent name" />
+                                                    <Input
+                                                        placeholder="Agent name"
+                                                        value={a.name}
+                                                        onChange={(e) => setAgent(i, { name: e.target.value })}
+                                                        aria-label="Agent name"
+                                                    />
                                                     <div className="grid gap-3 sm:col-span-2 sm:row-start-2 sm:grid-cols-3">
                                                         <BankAccountFields
                                                             bankName={a.bank_name}
@@ -812,15 +925,15 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                     {(errors[`receiving_agents.${i}.name`] ||
                                                         errors[`receiving_agents.${i}.bank_account_number`] ||
                                                         errors[`receiving_agents.${i}.bank_account_name`]) && (
-                                                            <InputError
-                                                                className="sm:col-span-2"
-                                                                message={
-                                                                    errors[`receiving_agents.${i}.name`] ??
-                                                                    errors[`receiving_agents.${i}.bank_account_name`] ??
-                                                                    errors[`receiving_agents.${i}.bank_account_number`]
-                                                                }
-                                                            />
-                                                        )}
+                                                        <InputError
+                                                            className="sm:col-span-2"
+                                                            message={
+                                                                errors[`receiving_agents.${i}.name`] ??
+                                                                errors[`receiving_agents.${i}.bank_account_name`] ??
+                                                                errors[`receiving_agents.${i}.bank_account_number`]
+                                                            }
+                                                        />
+                                                    )}
                                                 </div>
                                             ))}
                                             <InputError message={errors.receiving_agents} />
@@ -853,7 +966,9 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                             <Plus className="size-4" /> Add Co-Sponsor
                                         </Button>
                                     </div>
-                                    {form.data.co_sponsors.length === 0 && <p className="text-muted-foreground mt-2 text-sm">No co-sponsors.</p>}
+                                    {form.data.co_sponsors.length === 0 && (
+                                        <p className="text-muted-foreground mt-2 text-sm">No co-sponsors.</p>
+                                    )}
                                     <div className="mt-3 space-y-3">
                                         {form.data.co_sponsors.map((c, i) => (
                                             <div key={i} className="space-y-2 rounded-md border p-3">
@@ -889,11 +1004,17 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 <InputError message={errors[`co_sponsors.${i}.institution_id`]} />
                                                 <div className="flex flex-wrap gap-4 text-sm">
                                                     <label className="flex items-center gap-2">
-                                                        <Checkbox checked={c.can_view_order_book} onCheckedChange={(v) => setCo(i, { can_view_order_book: v === true })} />{' '}
+                                                        <Checkbox
+                                                            checked={c.can_view_order_book}
+                                                            onCheckedChange={(v) => setCo(i, { can_view_order_book: v === true })}
+                                                        />{' '}
                                                         View order book
                                                     </label>
                                                     <label className="flex items-center gap-2">
-                                                        <Checkbox checked={c.can_confirm_payments} onCheckedChange={(v) => setCo(i, { can_confirm_payments: v === true })} />{' '}
+                                                        <Checkbox
+                                                            checked={c.can_confirm_payments}
+                                                            onCheckedChange={(v) => setCo(i, { can_confirm_payments: v === true })}
+                                                        />{' '}
                                                         Confirm investor payments
                                                     </label>
                                                 </div>
@@ -937,7 +1058,9 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 {required.length - missingDocs.length} of {required.length} ready
                                             </span>
                                             {missingDocs.length === 0 ? (
-                                                <span className="text-emerald-600 dark:text-emerald-400">All required documents attached</span>
+                                                <span className="text-emerald-600 dark:text-emerald-400">
+                                                    All required documents attached
+                                                </span>
                                             ) : (
                                                 <span className="text-muted-foreground">Needed before it can be sent for approval</span>
                                             )}
@@ -964,7 +1087,9 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                     <InputError message={errors.documents} />
                                 </div>
                             ) : (
-                                <p className="text-muted-foreground text-sm">No supporting documents are required for this security type.</p>
+                                <p className="text-muted-foreground text-sm">
+                                    No supporting documents are required for this security type.
+                                </p>
                             )}
                         </Section>
                     )}
@@ -1005,7 +1130,10 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                         { label: rateLabel(form.data.security_type), value: rateSummary },
                                         { label: 'Implied Yield', value: `${form.data.implied_yield}%` },
                                         { label: 'Issue Price per Unit', value: formatMoney(form.data.issue_price) },
-                                        { label: 'Maturity Date', value: form.data.maturity_date ? formatDate(form.data.maturity_date) : '' },
+                                        {
+                                            label: 'Maturity Date',
+                                            value: form.data.maturity_date ? formatDate(form.data.maturity_date) : ''
+                                        },
                                         { label: 'Allotment Date', value: formatDate(form.data.allotment_date) }
                                     ]}
                                 />
@@ -1013,15 +1141,27 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                             <Section title="Investor Universe and Payment" actions={editStep(3)}>
                                 <DetailList
                                     items={[
-                                        { label: 'Investor Universe', value: form.data.investor_universe.map((c) => options.categories[c]).join(', '), wide: true },
-                                        { label: 'Payment Account', value: `${form.data.bank_name} · ${form.data.bank_account_name} · ${form.data.bank_account_number}`, wide: true },
+                                        {
+                                            label: 'Investor Universe',
+                                            value: form.data.investor_universe.map((c) => options.categories[c]).join(', '),
+                                            wide: true
+                                        },
+                                        {
+                                            label: 'Payment Account',
+                                            value: `${form.data.bank_name} · ${form.data.bank_account_name} · ${form.data.bank_account_number}`,
+                                            wide: true
+                                        },
                                         {
                                             label: 'Receiving Agents',
-                                            value: form.data.uses_receiving_agents ? `${form.data.receiving_agents.length} agent(s)` : 'Not used'
+                                            value: form.data.uses_receiving_agents
+                                                ? `${form.data.receiving_agents.length} agent(s)`
+                                                : 'Not used'
                                         },
                                         {
                                             label: 'Co-Sponsors',
-                                            value: form.data.co_sponsors.length ? form.data.co_sponsors.map((c) => sponsorName(c.institution_id)).join(', ') : 'None'
+                                            value: form.data.co_sponsors.length
+                                                ? form.data.co_sponsors.map((c) => sponsorName(c.institution_id)).join(', ')
+                                                : 'None'
                                         }
                                     ]}
                                 />

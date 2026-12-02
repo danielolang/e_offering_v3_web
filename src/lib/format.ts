@@ -134,7 +134,28 @@ export function toNumber(value: string | number | null | undefined): number {
 export function amountInWords(value: string | number | null | undefined): string {
     const n = Math.floor(toNumber(value));
     if (n <= 0) return '';
-    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const ones = [
+        '',
+        'One',
+        'Two',
+        'Three',
+        'Four',
+        'Five',
+        'Six',
+        'Seven',
+        'Eight',
+        'Nine',
+        'Ten',
+        'Eleven',
+        'Twelve',
+        'Thirteen',
+        'Fourteen',
+        'Fifteen',
+        'Sixteen',
+        'Seventeen',
+        'Eighteen',
+        'Nineteen'
+    ];
     const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
     const chunk = (x: number): string => {
         const parts: string[] = [];
@@ -153,7 +174,7 @@ export function amountInWords(value: string | number | null | undefined): string
         [1e12, 'Trillion'],
         [1e9, 'Billion'],
         [1e6, 'Million'],
-        [1e3, 'Thousand'],
+        [1e3, 'Thousand']
     ] as const;
     const out: string[] = [];
     let rest = n;
@@ -173,12 +194,35 @@ export function toPickerValue(d: Date): string {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'per', 'the', 'to', 'via', 'with', 'from', 'vs']);
+const SMALL_WORDS = new Set([
+    'a',
+    'an',
+    'and',
+    'as',
+    'at',
+    'by',
+    'for',
+    'in',
+    'of',
+    'on',
+    'or',
+    'per',
+    'the',
+    'to',
+    'via',
+    'with',
+    'from',
+    'vs'
+]);
 /** "Bids received" -> "Bids Received"; keeps acronyms (SEC, FMDQ) and small joining words. */
 export function titleCase(text: string): string {
     let first = true;
     return text.replace(/[A-Za-z][A-Za-z'’-]*/g, (word) => {
-        const result = /[A-Z]/.test(word.slice(1)) ? word : !first && SMALL_WORDS.has(word.toLowerCase()) ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1);
+        const result = /[A-Z]/.test(word.slice(1))
+            ? word
+            : !first && SMALL_WORDS.has(word.toLowerCase())
+              ? word.toLowerCase()
+              : word[0].toUpperCase() + word.slice(1);
         first = false;
         return result;
     });

@@ -70,7 +70,7 @@ export default function InstitutionalOnboarding() {
         if (!live.validateAll()) return;
         const confirmed = await confirmSubmit({
             title: 'Submit Onboarding Request?',
-            text: `${d.name.trim()} (${d.category === 'qii' ? 'QII' : 'Non-QII'}) and its ${d.users.length} representative${d.users.length === 1 ? "" : "s"} will be sent to FMDQ for review. You cannot edit the request after submitting.`
+            text: `${d.name.trim()} (${d.category === 'qii' ? 'QII' : 'Non-QII'}) and its ${d.users.length} representative${d.users.length === 1 ? '' : 's'} will be sent to FMDQ for review. You cannot edit the request after submitting.`
         });
         if (confirmed) form.post(route('onboarding.institutional.store'), { forceFormData: true });
     };
@@ -177,7 +177,13 @@ export default function InstitutionalOnboarding() {
                 </div>
                 <fieldset className="space-y-2">
                     <legend className="text-navy text-center text-sm font-semibold uppercase dark:text-white">Representatives</legend>
-                    <UsersEditor accessLevels={false} users={d.users} onChange={(u) => form.setData('users', u)} errors={live.errors} onBlur={live.touch} />
+                    <UsersEditor
+                        accessLevels={false}
+                        users={d.users}
+                        onChange={(u) => form.setData('users', u)}
+                        errors={live.errors}
+                        onBlur={live.touch}
+                    />
                 </fieldset>
                 <ConsentNotice
                     checked={d.consent}

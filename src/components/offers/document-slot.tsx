@@ -9,13 +9,17 @@ export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png';
 const EXTENSIONS = DOCUMENT_ACCEPT.split(',').map((e) => e.slice(1));
 const MAX_MB = 20;
 
-export const fileSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+export const fileSize = (bytes: number) =>
+    bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 /** A file is refused on selection, before anything is sent, with the same limits as the server. */
 function acceptable(file: File): boolean {
     const extension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
     if (!EXTENSIONS.includes(extension)) {
-        void alertError('Unsupported file type', `"${file.name}" is not an accepted file type. Please upload a PDF, DOC, XLS, JPG or PNG file.`);
+        void alertError(
+            'Unsupported file type',
+            `"${file.name}" is not an accepted file type. Please upload a PDF, DOC, XLS, JPG or PNG file.`
+        );
         return false;
     }
     if (file.size > MAX_MB * 1024 * 1024) {
@@ -25,10 +29,7 @@ function acceptable(file: File): boolean {
     return true;
 }
 
-export type SlotState =
-    | { kind: 'empty' }
-    | { kind: 'pending'; file: File }
-    | { kind: 'uploaded'; name: string; size: number };
+export type SlotState = { kind: 'empty' } | { kind: 'pending'; file: File } | { kind: 'uploaded'; name: string; size: number };
 
 /**
  * One required supporting document: drop a file on the card or pick one. The file is held in
@@ -81,14 +82,18 @@ export function DocumentSlot({
                 <span
                     className={cn(
                         'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                        ready ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-muted text-muted-foreground'
+                        ready
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+                            : 'bg-muted text-muted-foreground'
                     )}
                 >
                     {ready ? <CheckCircle2 className="size-5" /> : <FileText className="size-5" />}
                 </span>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{type}</p>
-                    {state.kind === 'empty' && <p className="text-muted-foreground text-xs">Required · PDF, DOC, XLS, JPG or PNG, up to {MAX_MB} MB</p>}
+                    {state.kind === 'empty' && (
+                        <p className="text-muted-foreground text-xs">Required · PDF, DOC, XLS, JPG or PNG, up to {MAX_MB} MB</p>
+                    )}
                     {state.kind === 'pending' && (
                         <p className="truncate text-xs text-emerald-700 dark:text-emerald-300" title={state.file.name}>
                             {state.file.name} · {fileSize(state.file.size)} · uploads when you save
