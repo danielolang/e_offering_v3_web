@@ -1,3 +1,4 @@
+import { BankAccountFields } from '@/components/bank-account-fields';
 import { Field, MoneyField, SelectField, TextField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { DocumentSlot, type SlotState } from '@/components/offers/document-slot';
@@ -12,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { confirmSubmit } from '@/lib/alert';
 import { Head, Link, useForm } from '@/lib/app';
-import { formatDate, formatDateTime, formatMoney, toInputDateTime, toPickerValue } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, formatOfferSize, toInputDateTime, toPickerValue } from '@/lib/format';
 import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { type CoSponsor, type InvestorCategory, type Offer, type ReceivingAgent } from '@/types';
@@ -94,6 +95,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
         issue_description: offer?.issue_description ?? '',
         issue_series: offer?.issue_series ?? '',
         offer_size: offer?.offer_size ?? '',
+        offer_size_type: (offer?.offer_size_type ?? 'up_to') as string,
         min_subscription_threshold: offer?.min_subscription_threshold ?? '50',
         issuer_type: offer?.issuer_type ?? '',
         security_type: offer?.security_type ?? '',
@@ -139,17 +141,21 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
     const [importing, setImporting] = useState(false);
     const [importErrors, setImportErrors] = useState<string[]>([]);
 
+    /** The shared bank fields' change, in this form's field names (for agent and co-sponsor rows). */
+    const bankPatch = (patch: { bankName?: string; accountNumber?: string; accountName?: string }) => ({
+        ...(patch.bankName !== undefined && { bank_name: patch.bankName }),
+        ...(patch.accountNumber !== undefined && { bank_account_number: patch.accountNumber }),
+        ...(patch.accountName !== undefined && { bank_account_name: patch.accountName })
+    });
+
     const chooseType = (key: string) => {
         const secType = options.securityTypes[key];
         const allowed = secType?.universe ?? [];
-        const hasTenor = secType?.has_tenor ?? false;
+        // Tenor, maturity and day count stay as typed: they are optional, not removed, for a type without a tenor.
         form.setData((d) => ({
             ...d,
             security_type: key,
-            investor_universe: d.investor_universe.length ? d.investor_universe.filter((u) => allowed.includes(u)) : allowed,
-            tenor: hasTenor ? d.tenor : '',
-            maturity_date: hasTenor ? d.maturity_date : '',
-            day_count_fraction: hasTenor ? d.day_count_fraction : ''
+            investor_universe: d.investor_universe.length ? d.investor_universe.filter((u) => allowed.includes(u)) : allowed
         }));
     };
 
@@ -234,7 +240,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
             if (!(num(d.implied_yield) >= 0)) e.implied_yield = 'Enter the implied yield.';
             if (!(num(d.issue_price) > 0)) e.issue_price = 'Enter the issue price per unit.';
             if (hasTenor && blank(d.maturity_date)) e.maturity_date = 'Pick the indicative maturity date.';
-            else if (hasTenor && closeDay && d.maturity_date <= closeDay) e.maturity_date = 'The maturity date must be after the offer close date.';
+            else if (!blank(d.maturity_date) && closeDay && d.maturity_date <= closeDay) e.maturity_date = 'The maturity date must be after the offer close date.';
             if (blank(d.allotment_date)) e.allotment_date = 'Pick the indicative allotment date.';
             else if (closeDay && d.allotment_date < closeDay) e.allotment_date = 'The allotment date must be on or after the offer close date.';
         }
@@ -482,8 +488,23 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <MoneyField
                                     label="Offer Size"
-                                    prefix="Up to ₦"
                                     required
+                                    hint={
+                                        form.data.offer_size_type === 'fixed'
+                                            ? 'Fixed: the offer is for exactly this amount.'
+                                            : 'Up to: the offer may raise any amount up to this size.'
+                                    }
+                                    leading={
+                                        <select
+                                            aria-label="Offer size type"
+                                            value={form.data.offer_size_type}
+                                            onChange={(e) => form.setData('offer_size_type', e.target.value)}
+                                            className="border-input bg-background focus-visible:ring-ring/50 h-10 shrink-0 rounded-md border px-2 text-base outline-none focus-visible:ring-[3px] md:text-sm"
+                                        >
+                                            <option value="up_to">Up to</option>
+                                            <option value="fixed">Fixed</option>
+                                        </select>
+                                    }
                                     value={form.data.offer_size}
                                     onChange={(v) => form.setData('offer_size', v)}
                                     error={errors.offer_size}
@@ -531,20 +552,16 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                         aria-invalid={!!errors.close_at}
                                     />
                                 </Field>
-                                {(type?.has_tenor ?? true) ? (
-                                    <TextField
-                                        label="Tenor"
-                                        required
-                                        value={form.data.tenor}
-                                        onChange={(v) => form.setData('tenor', v)}
-                                        error={errors.tenor}
-                                        placeholder="e.g. 270 days, 5 years"
-                                    />
-                                ) : (
-                                    <Field label="Tenor">
-                                        <p className="text-muted-foreground py-2 text-sm">Not applicable for {type?.label}.</p>
-                                    </Field>
-                                )}
+                                {/* A field the security type does not need stays on the form, as optional. */}
+                                <TextField
+                                    label="Tenor"
+                                    required={type?.has_tenor ?? true}
+                                    value={form.data.tenor}
+                                    onChange={(v) => form.setData('tenor', v)}
+                                    error={errors.tenor}
+                                    placeholder={(type?.has_tenor ?? true) ? 'e.g. 270 days, 5 years' : 'Optional'}
+                                    hint={(type?.has_tenor ?? true) ? undefined : `Not usually applicable for ${type?.label}; leave blank if none.`}
+                                />
                                 <SelectField
                                     label="Day Count Fraction"
                                     value={form.data.day_count_fraction}
@@ -637,18 +654,23 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                         onChange={(v) => form.setData('issue_price', v)}
                                         error={errors.issue_price}
                                     />
-                                    {((type?.has_tenor ?? true) || Boolean(errors.maturity_date)) && (
-                                        <TextField
-                                            label="Indicative Maturity Date"
-                                            type="date"
-                                            required={type?.has_tenor ?? true}
-                                            min={dayAfter(closeDay)}
-                                            value={form.data.maturity_date}
-                                            onChange={(v) => form.setData('maturity_date', v)}
-                                            error={errors.maturity_date}
-                                            hint={closeDay ? 'Must be after the offer close date.' : undefined}
-                                        />
-                                    )}
+                                    <TextField
+                                        label="Indicative Maturity Date"
+                                        type="date"
+                                        required={type?.has_tenor ?? true}
+                                        min={dayAfter(closeDay)}
+                                        value={form.data.maturity_date}
+                                        onChange={(v) => form.setData('maturity_date', v)}
+                                        error={errors.maturity_date}
+                                        placeholder={(type?.has_tenor ?? true) ? undefined : 'Optional'}
+                                        hint={
+                                            (type?.has_tenor ?? true)
+                                                ? closeDay
+                                                    ? 'Must be after the offer close date.'
+                                                    : undefined
+                                                : `Not usually applicable for ${type?.label}; leave blank if none.`
+                                        }
+                                    />
                                     <TextField
                                         label="Indicative Allotment Date"
                                         type="date"
@@ -696,28 +718,22 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                         >
                             <div className="space-y-6">
                                 <div className="grid gap-4 sm:grid-cols-3">
-                                    <TextField
-                                        label="Bank Name"
+                                    {/* Bank from the Paystack list; the account name is fetched once 10 digits are typed. */}
+                                    <BankAccountFields
                                         required
-                                        value={form.data.bank_name}
-                                        onChange={(v) => form.setData('bank_name', v)}
-                                        error={errors.bank_name}
-                                    />
-                                    <TextField
-                                        label="Account Name"
-                                        required
-                                        value={form.data.bank_account_name}
-                                        onChange={(v) => form.setData('bank_account_name', v)}
-                                        error={errors.bank_account_name}
-                                    />
-                                    <TextField
-                                        label="Account Number"
-                                        required
-                                        inputMode="numeric"
-                                        maxLength={10}
-                                        value={form.data.bank_account_number}
-                                        onChange={(v) => form.setData('bank_account_number', v.replace(/\D/g, '').slice(0, 10))}
-                                        error={errors.bank_account_number}
+                                        bankName={form.data.bank_name}
+                                        accountNumber={String(form.data.bank_account_number ?? '')}
+                                        accountName={form.data.bank_account_name}
+                                        errors={{
+                                            bankName: errors.bank_name,
+                                            accountNumber: errors.bank_account_number,
+                                            accountName: errors.bank_account_name
+                                        }}
+                                        onChange={(patch) => {
+                                            if (patch.bankName !== undefined) form.setData('bank_name', patch.bankName);
+                                            if (patch.accountNumber !== undefined) form.setData('bank_account_number', patch.accountNumber);
+                                            if (patch.accountName !== undefined) form.setData('bank_account_name', patch.accountName);
+                                        }}
                                     />
                                 </div>
 
@@ -769,23 +785,16 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                 </ul>
                                             )}
                                             {form.data.receiving_agents.map((a, i) => (
-                                                <div key={i} className="grid gap-2 sm:grid-cols-[1.3fr_1fr_1.3fr_0.9fr_auto]">
+                                                <div key={i} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[1fr_auto]">
                                                     <Input placeholder="Agent name" value={a.name} onChange={(e) => setAgent(i, { name: e.target.value })} aria-label="Agent name" />
-                                                    <Input placeholder="Bank" value={a.bank_name} onChange={(e) => setAgent(i, { bank_name: e.target.value })} aria-label="Bank" />
-                                                    <Input
-                                                        placeholder="Account name"
-                                                        value={a.bank_account_name}
-                                                        onChange={(e) => setAgent(i, { bank_account_name: e.target.value })}
-                                                        aria-label="Account name"
-                                                    />
-                                                    <Input
-                                                        placeholder="Account no."
-                                                        inputMode="numeric"
-                                                        maxLength={10}
-                                                        value={a.bank_account_number}
-                                                        onChange={(e) => setAgent(i, { bank_account_number: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                                                        aria-label="Account number"
-                                                    />
+                                                    <div className="grid gap-3 sm:col-span-2 sm:row-start-2 sm:grid-cols-3">
+                                                        <BankAccountFields
+                                                            bankName={a.bank_name}
+                                                            accountNumber={a.bank_account_number}
+                                                            accountName={a.bank_account_name}
+                                                            onChange={(patch) => setAgent(i, bankPatch(patch))}
+                                                        />
+                                                    </div>
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -804,7 +813,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                         errors[`receiving_agents.${i}.bank_account_number`] ||
                                                         errors[`receiving_agents.${i}.bank_account_name`]) && (
                                                             <InputError
-                                                                className="sm:col-span-5"
+                                                                className="sm:col-span-2"
                                                                 message={
                                                                     errors[`receiving_agents.${i}.name`] ??
                                                                     errors[`receiving_agents.${i}.bank_account_name`] ??
@@ -888,26 +897,18 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                                         Confirm investor payments
                                                     </label>
                                                 </div>
-                                                <div className="grid gap-2 sm:grid-cols-3">
-                                                    <Input
-                                                        placeholder="Bank (for investor payments)"
-                                                        value={c.bank_name}
-                                                        onChange={(e) => setCo(i, { bank_name: e.target.value })}
-                                                        aria-label="Co-sponsor bank"
-                                                    />
-                                                    <Input
-                                                        placeholder="Account name"
-                                                        value={c.bank_account_name}
-                                                        onChange={(e) => setCo(i, { bank_account_name: e.target.value })}
-                                                        aria-label="Co-sponsor account name"
-                                                    />
-                                                    <Input
-                                                        placeholder="Account number"
-                                                        inputMode="numeric"
-                                                        maxLength={10}
-                                                        value={c.bank_account_number}
-                                                        onChange={(e) => setCo(i, { bank_account_number: e.target.value.replace(/\D/g, '') })}
-                                                        aria-label="Co-sponsor account number"
+                                                <div className="grid gap-3 sm:grid-cols-3">
+                                                    <BankAccountFields
+                                                        bankName={c.bank_name}
+                                                        accountNumber={c.bank_account_number}
+                                                        accountName={c.bank_account_name}
+                                                        labels={{ bankName: 'Bank (for investor payments)' }}
+                                                        errors={{
+                                                            bankName: errors[`co_sponsors.${i}.bank_name`],
+                                                            accountNumber: errors[`co_sponsors.${i}.bank_account_number`],
+                                                            accountName: errors[`co_sponsors.${i}.bank_account_name`]
+                                                        }}
+                                                        onChange={(patch) => setCo(i, bankPatch(patch))}
                                                     />
                                                 </div>
                                             </div>
@@ -985,7 +986,7 @@ export default function OfferForm({ offer, documents = [], options, sponsors, de
                                 <DetailList
                                     columns={3}
                                     items={[
-                                        { label: 'Offer Size', value: `Up to ${formatMoney(form.data.offer_size, 0)}` },
+                                        { label: 'Offer Size', value: formatOfferSize(form.data, { decimals: 0 }) },
                                         { label: 'Minimum Threshold', value: `${form.data.min_subscription_threshold}%` },
                                         { label: 'Minimum Subscription', value: formatMoney(form.data.min_subscription_amount, 0) },
                                         { label: 'Subsequent Increments', value: formatMoney(form.data.subsequent_increment, 0) },

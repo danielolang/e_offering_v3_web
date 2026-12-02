@@ -1,6 +1,7 @@
 import { DonutChart } from '@/components/charts';
 import { DataTable } from '@/components/data-table';
 import { StatusBadge } from '@/components/status-badge';
+import { type MaturityFilters, type MaturityOptions, type MaturityRow, UpcomingMaturitiesTable } from '@/components/upcoming-maturities';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@/lib/app';
 import { formatCompact, formatDate, formatDateTime, formatMoney } from '@/lib/format';
@@ -22,6 +23,9 @@ interface Props {
     stats: { open: number; closed: number; total_subscribed: number; offers: number };
     byType: { type: string; count: number }[];
     recentOffers: Offer[];
+    upcomingMaturities?: MaturityRow[];
+    maturityFilters?: MaturityFilters;
+    maturityOptions?: MaturityOptions;
     tasks: Record<string, number>;
     activity: AuditLog[];
     team: { id: number; name: string; email: string; access_level: string | null; last_login_at: string | null }[];
@@ -37,7 +41,7 @@ const taskLabels: Record<string, [string, string]> = {
     ready_to_allot: ['Closed offers ready for allotment', 'tsp.allotments.index'],
 };
 
-export default function TspDashboard({ stats, byType = [], recentOffers = [], tasks = {}, activity = [], team = [] }: Props) {
+export default function TspDashboard({ stats, byType = [], recentOffers = [], upcomingMaturities = [], maturityFilters, maturityOptions, tasks = {}, activity = [], team = [] }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [chartMode, setChartMode] = useState<'volume' | 'value'>('volume');
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -347,6 +351,27 @@ export default function TspDashboard({ stats, byType = [], recentOffers = [], ta
                                 Guidelines <ArrowRight className="size-3" />
                             </a>
                         </div>
+                    </div>
+                </div>
+
+                {/* UPCOMING MATURITIES (30-DAY) */}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                    <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white">Upcoming Maturities (30-day)</h3>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Launched offers you sponsor or co-sponsor that mature within the next 30 days.
+                        </p>
+                    </div>
+                    <div className="mt-4">
+                        <UpcomingMaturitiesTable
+                            rows={upcomingMaturities}
+                            offerHref={(m) => route('tsp.offers.show', m.id)}
+                            amountHeader={maturityFilters?.investor || maturityFilters?.class ? 'Allotted to selection' : 'Total allotted'}
+                            filters={maturityFilters}
+                            options={maturityOptions}
+                            dashboardRoute="tsp.dashboard"
+                            exportRoute="tsp.maturities.export"
+                        />
                     </div>
                 </div>
 

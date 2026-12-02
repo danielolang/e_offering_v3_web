@@ -1,4 +1,5 @@
-import { MoneyField, TextField } from '@/components/form-field';
+import { BankAccountFields } from '@/components/bank-account-fields';
+import { MoneyField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
 import { Page, Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
@@ -237,27 +238,23 @@ export default function AdminSettings({
                                     onChange={(v) => form.setData('platform_fee_amount', v)}
                                     error={form.errors.platform_fee_amount}
                                 />
-                                <TextField
-                                    label="Bank Name (Bank Transfer)"
-                                    value={form.data.platform_fee_bank_name}
-                                    onChange={(v) => form.setData('platform_fee_bank_name', v)}
-                                    error={form.errors.platform_fee_bank_name}
-                                />
-                                <TextField
-                                    label="Account Name"
-                                    value={form.data.platform_fee_account_name}
-                                    onChange={(v) => form.setData('platform_fee_account_name', v)}
-                                    error={form.errors.platform_fee_account_name}
-                                />
-                                <TextField
-                                    label="Account Number"
-                                    value={form.data.platform_fee_account_number}
-                                    onChange={(v) => form.setData('platform_fee_account_number', v.replace(/\D/g, '').slice(0, 10))}
-                                    error={form.errors.platform_fee_account_number}
-                                    maxLength={10}
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    placeholder="10-digit account number"
+                                {/* Bank from the Paystack list; the account name is fetched once 10 digits are typed. */}
+                                <BankAccountFields
+                                    bankName={form.data.platform_fee_bank_name}
+                                    accountNumber={form.data.platform_fee_account_number}
+                                    accountName={form.data.platform_fee_account_name}
+                                    labels={{ bankName: 'Bank Name (Bank Transfer)' }}
+                                    errors={{
+                                        bankName: form.errors.platform_fee_bank_name,
+                                        accountNumber: form.errors.platform_fee_account_number,
+                                        accountName: form.errors.platform_fee_account_name
+                                    }}
+                                    onChange={(patch) => {
+                                        if (patch.bankName !== undefined) form.setData('platform_fee_bank_name', patch.bankName);
+                                        if (patch.accountNumber !== undefined)
+                                            form.setData('platform_fee_account_number', patch.accountNumber);
+                                        if (patch.accountName !== undefined) form.setData('platform_fee_account_name', patch.accountName);
+                                    }}
                                 />
                             </div>
                         </div>

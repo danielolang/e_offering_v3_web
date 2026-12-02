@@ -12,9 +12,11 @@ const allowsNegative = (min: React.ComponentProps<'input'>['min']) => min !== un
 const numberPattern = (negative: boolean) => (negative ? /^-?\d*\.?\d*$/ : /^\d*\.?\d*$/);
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
-    ({ className, type, onKeyDown, onPaste, onDrop, ...props }, ref) => {
+    ({ className, type, onKeyDown, onPaste, onDrop, onChange, ...props }, ref) => {
         const numeric = type === 'number';
         const digitsOnly = props.inputMode === 'numeric' || props.pattern === '[0-9]*';
+        // Phone numbers: digits, with one "+" allowed at the start for a country code.
+        const phone = type === 'tel';
         const negative = numeric && allowsNegative(props.min);
 
         return (
@@ -32,7 +34,20 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
                     if (digitsOnly && !e.ctrlKey && !e.metaKey && e.key.length === 1 && !/^\d$/.test(e.key)) {
                         e.preventDefault();
                     }
+                    if (phone && !e.ctrlKey && !e.metaKey && e.key.length === 1 && !/^[\d+]$/.test(e.key)) {
+                        e.preventDefault();
+                    }
                     onKeyDown?.(e);
+                }}
+                onChange={(e) => {
+                    // Whatever got past the keyboard check (paste, autofill, a phone's keyboard) is cleaned here,
+                    // so a letter never reaches the form.
+                    if (digitsOnly || phone) {
+                        const typed = e.target.value;
+                        const clean = phone ? typed.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '') : typed.replace(/\D/g, '');
+                        if (clean !== typed) e.target.value = clean;
+                    }
+                    onChange?.(e);
                 }}
                 onPaste={(e) => {
                     if (numeric && !numberPattern(negative).test(e.clipboardData.getData('text').trim())) {

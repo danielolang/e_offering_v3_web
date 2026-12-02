@@ -2,7 +2,7 @@ import { DetailList } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import AuthBrandLayout from '@/layouts/auth/auth-brand-layout';
 import { Head, Link } from '@/lib/app';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { formatDateTime, formatMoney, formatOfferSize } from '@/lib/format';
 
 interface PublicOffer {
     reference: string;
@@ -11,6 +11,7 @@ interface PublicOffer {
     issue_description: string;
     issue_series: string | null;
     offer_size: string;
+    offer_size_type?: 'fixed' | 'up_to';
     open_at: string;
     close_at: string;
     tenor: string | null;
@@ -38,7 +39,7 @@ export default function PublicOfferPage({ offer }: { offer: PublicOffer }) {
                 items={[
                     { label: 'Issue', value: offer.issue_series ? `${offer.issue_description} (${offer.issue_series})` : offer.issue_description, wide: true },
                     { label: 'Issuer type', value: offer.issuer_type },
-                    { label: 'Offer size', value: `Up to ${formatMoney(offer.offer_size)}` },
+                    { label: 'Offer size', value: formatOfferSize(offer) },
                     { label: 'Opens', value: formatDateTime(offer.open_at) },
                     { label: 'Closes', value: formatDateTime(offer.close_at) },
                     { label: 'Price discovery', value: offer.price_discovery_label },

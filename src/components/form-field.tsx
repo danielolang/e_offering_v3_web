@@ -25,7 +25,9 @@ export function Field({
     htmlFor?: string;
 }) {
     return (
-        <div className={cn('grid min-w-0 gap-1.5', className)}>
+        // content-start: in a row where a neighbour is taller (an error or hint under it), the label
+        // and control stay together at the top instead of spreading over the extra height.
+        <div className={cn('grid min-w-0 content-start gap-1.5', className)}>
             <Label htmlFor={htmlFor}>
                 {label}
                 {required && <span className="text-destructive"> *</span>}
@@ -102,6 +104,7 @@ export function MoneyField({
     hint,
     required,
     prefix = '₦',
+    leading,
     className
 }: {
     label: ReactNode;
@@ -111,6 +114,8 @@ export function MoneyField({
     hint?: ReactNode;
     required?: boolean;
     prefix?: string;
+    /** A control shown to the left of the amount, e.g. the Fixed / Up to choice for offer size. */
+    leading?: ReactNode;
     className?: string;
 }) {
     const id = useId();
@@ -120,27 +125,30 @@ export function MoneyField({
 
     return (
         <Field label={label} error={error} hint={hint} required={required} className={className} htmlFor={id}>
-            {/* The prefix sits in the flow beside the input, so any prefix length lines up without padding guesses. */}
-            <div
-                className={cn(
-                    'border-input bg-background ring-offset-background focus-within:ring-ring flex h-10 w-full items-center gap-1.5 rounded-md border px-3 focus-within:ring-2 focus-within:ring-offset-2',
-                    error && 'border-rose-400'
-                )}
-            >
-                <span className="text-muted-foreground shrink-0 text-base whitespace-nowrap select-none md:text-sm">{prefix}</span>
-                <input
-                    id={id}
-                    inputMode="decimal"
-                    className="h-full min-w-0 flex-1 bg-transparent text-base tabular-nums outline-hidden md:text-sm"
-                    value={Number.isNaN(Number(whole)) ? raw : display}
-                    required={required}
-                    aria-invalid={!!error}
-                    onChange={(e) => {
-                        const next = e.target.value.replace(/[^\d.]/g, '');
-                        const parts = next.split('.');
-                        onChange(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : next);
-                    }}
-                />
+            <div className="flex gap-2">
+                {leading}
+                {/* The prefix sits in the flow beside the input, so any prefix length lines up without padding guesses. */}
+                <div
+                    className={cn(
+                        'border-input bg-background ring-offset-background focus-within:ring-ring flex h-10 w-full min-w-0 items-center gap-1.5 rounded-md border px-3 focus-within:ring-2 focus-within:ring-offset-2',
+                        error && 'border-rose-400'
+                    )}
+                >
+                    <span className="text-muted-foreground shrink-0 text-base whitespace-nowrap select-none md:text-sm">{prefix}</span>
+                    <input
+                        id={id}
+                        inputMode="decimal"
+                        className="h-full min-w-0 flex-1 bg-transparent text-base tabular-nums outline-hidden md:text-sm"
+                        value={Number.isNaN(Number(whole)) ? raw : display}
+                        required={required}
+                        aria-invalid={!!error}
+                        onChange={(e) => {
+                            const next = e.target.value.replace(/[^\d.]/g, '');
+                            const parts = next.split('.');
+                            onChange(parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : next);
+                        }}
+                    />
+                </div>
             </div>
         </Field>
     );

@@ -5,7 +5,7 @@ import { Page, Section } from '@/components/section';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { formatCompact, formatDate, formatMoney } from '@/lib/format';
+import { formatCompact, formatDate, formatMoney, formatOfferSize } from '@/lib/format';
 import { offerStatus } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { type Offer, type Paginated } from '@/types';
@@ -35,7 +35,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
                 <dl className="grid grid-cols-2 gap-2 text-sm">
                     <div>
                         <dt className="text-muted-foreground text-xs">Offer size</dt>
-                        <dd className="font-semibold">Up to {formatCompact(Number(offer.offer_size))}</dd>
+                        <dd className="font-semibold">{formatOfferSize(offer, { compact: true })}</dd>
                     </div>
                     <div>
                         <dt className="text-muted-foreground text-xs">{offer.rate_label}</dt>

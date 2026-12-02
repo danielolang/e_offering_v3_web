@@ -157,7 +157,7 @@ export interface Amendment {
 export interface Allotment {
     id: number;
     offer_id: number;
-    method: { method: string; pro_rata_option?: number | null; shares?: Record<string, string | number>; components?: string[]; guaranteed_bid_ids?: number[]; guaranteed_classes?: string[] };
+    method: { method: string; pro_rata_option?: number | null; fcfs_option?: 'standard' | 'guaranteed' | null; shares?: Record<string, string | number>; components?: string[]; guaranteed_bid_ids?: number[]; guaranteed_classes?: string[] };
     method_label: string;
     final_rate: string | null;
     issue_size: string;
@@ -188,6 +188,8 @@ export interface Offer {
     issue_description: string;
     issue_series: string | null;
     offer_size: string;
+    /** "fixed": exactly the offer size; "up_to": anything up to it. */
+    offer_size_type: 'fixed' | 'up_to';
     min_subscription_threshold: string;
     issuer_type: string;
     security_type: string;
@@ -287,6 +289,7 @@ export interface PayeeOption {
 
 export interface BookSummary {
     offer_size: number;
+    offer_size_type?: 'fixed' | 'up_to';
     total_subscription: number;
     valid_subscription: number;
     paid_subscription: number;
