@@ -286,7 +286,7 @@ export function FileField({
                 htmlFor={id}
                 className={cn(
                     // Styled like the text inputs beside it: solid border, same height and focus ring.
-                    'border-input bg-background ring-offset-background hover:border-navy/50 peer-focus-visible:ring-ring flex h-10 min-w-0 cursor-pointer items-center gap-3 rounded-md border px-2 text-sm transition peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
+                    'border-input bg-background ring-offset-background hover:border-navy/50 peer-focus-visible:ring-ring flex h-10 min-w-0 cursor-pointer items-center gap-3 rounded-md border px-2 text-sm transition peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-60',
                     error && 'border-rose-400',
                     disabled && 'hover:border-input cursor-not-allowed opacity-60'
                 )}

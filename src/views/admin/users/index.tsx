@@ -66,11 +66,22 @@ export default function UsersIndex({
     const isInputter = auth.user.access_level === 'inputter';
     const isAuthoriser = auth.user.access_level === 'authoriser';
     const [open, setOpen] = useState(false);
-    const form = useForm({ name: '', email: '', type: 'admin', access_level: 'inputter' });
+    // Staff accounts are raised by an Inputter; any FMDQ Admin can profile a Regulator.
+    const form = useForm({
+        name: '',
+        email: '',
+        type: isInputter ? 'admin' : 'regulator',
+        access_level: 'inputter',
+        regulator_body: '',
+        phone: ''
+    });
+    const isRegulator = form.data.type === 'regulator';
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        form.post(route('admin.users.store'), { onSuccess: () => (setOpen(false), form.reset()) });
+        form.post(route(isRegulator ? 'admin.regulators.store' : 'admin.users.store'), {
+            onSuccess: () => (setOpen(false), form.reset())
+        });
     };
 
     return (
@@ -79,46 +90,78 @@ export default function UsersIndex({
             <Page>
                 <PageHeader
                     title="Users"
-                    description="Everyone with access to the platform. Add FMDQ staff here; external users join through onboarding."
+                    description="Everyone with access to the platform. Add FMDQ staff and Regulator (SEC/CBN) users here; other external users join through onboarding."
                     actions={
-                        isInputter && (
-                            <Dialog open={open} onOpenChange={setOpen}>
-                                <DialogTrigger asChild>
-                                    <Button>
-                                        <UserPlus className="size-4" /> Add FMDQ User
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <form onSubmit={submit} className="space-y-4">
-                                        <DialogHeader>
-                                            <DialogTitle>Add FMDQ Staff User</DialogTitle>
-                                        </DialogHeader>
-                                        <TextField
-                                            label="Full Name"
-                                            required
-                                            value={form.data.name}
-                                            onChange={(v) => form.setData('name', v)}
-                                            error={form.errors.name}
-                                        />
-                                        <TextField
-                                            label="Email"
-                                            type="email"
-                                            required
-                                            value={form.data.email}
-                                            onChange={(v) => form.setData('email', v)}
-                                            error={form.errors.email}
-                                        />
+                        <Dialog open={open} onOpenChange={setOpen}>
+                            <DialogTrigger asChild>
+                                <Button>
+                                    <UserPlus className="size-4" /> {isInputter ? 'Add User' : 'Add Regulator'}
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <form onSubmit={submit} noValidate className="space-y-4">
+                                    <DialogHeader>
+                                        <DialogTitle>{isRegulator ? 'Add Regulator User' : 'Add FMDQ Staff User'}</DialogTitle>
+                                    </DialogHeader>
+                                    <SelectField
+                                        label="Role"
+                                        required
+                                        value={form.data.type}
+                                        onChange={(v) => {
+                                            form.clearErrors();
+                                            form.setData('type', v);
+                                        }}
+                                        options={[
+                                            ...(isInputter
+                                                ? [
+                                                      { value: 'admin', label: 'FMDQ Admin' },
+                                                      { value: 'csd', label: 'CSD/FMDQ Depository' }
+                                                  ]
+                                                : []),
+                                            { value: 'regulator', label: 'Regulator (SEC/CBN)' }
+                                        ]}
+                                        error={form.errors.type}
+                                    />
+                                    {isRegulator && (
                                         <SelectField
-                                            label="Role"
+                                            label="Regulator Institution"
                                             required
-                                            value={form.data.type}
-                                            onChange={(v) => form.setData('type', v)}
+                                            placeholder="Select SEC or CBN"
+                                            value={form.data.regulator_body}
+                                            onChange={(v) => form.setData('regulator_body', v)}
                                             options={[
-                                                { value: 'admin', label: 'FMDQ Admin' },
-                                                { value: 'csd', label: 'CSD/FMDQ Depository' }
+                                                { value: 'SEC', label: 'Securities and Exchange Commission (SEC)' },
+                                                { value: 'CBN', label: 'Central Bank of Nigeria (CBN)' }
                                             ]}
-                                            error={form.errors.type}
+                                            error={form.errors.regulator_body}
                                         />
+                                    )}
+                                    <TextField
+                                        label={isRegulator ? 'Contact Name' : 'Full Name'}
+                                        required
+                                        value={form.data.name}
+                                        onChange={(v) => form.setData('name', v)}
+                                        error={form.errors.name}
+                                    />
+                                    <TextField
+                                        label={isRegulator ? 'Email Address' : 'Email'}
+                                        type="email"
+                                        required
+                                        value={form.data.email}
+                                        onChange={(v) => form.setData('email', v)}
+                                        error={form.errors.email}
+                                    />
+                                    {isRegulator ? (
+                                        <TextField
+                                            label="Phone Number"
+                                            type="tel"
+                                            required
+                                            value={form.data.phone}
+                                            onChange={(v) => form.setData('phone', v)}
+                                            error={form.errors.phone}
+                                            hint="The Regulator is emailed a login link to set a password. The link expires."
+                                        />
+                                    ) : (
                                         <SelectField
                                             label="Access Level"
                                             required
@@ -130,15 +173,15 @@ export default function UsersIndex({
                                             ]}
                                             error={form.errors.access_level}
                                         />
-                                        <DialogFooter>
-                                            <Button type="submit" disabled={form.processing}>
-                                                Submit for Approval
-                                            </Button>
-                                        </DialogFooter>
-                                    </form>
-                                </DialogContent>
-                            </Dialog>
-                        )
+                                    )}
+                                    <DialogFooter>
+                                        <Button type="submit" disabled={form.processing}>
+                                            {isRegulator ? 'Submit' : 'Submit for Approval'}
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
                     }
                 />
                 {requests.length > 0 && (

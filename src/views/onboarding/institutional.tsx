@@ -84,122 +84,125 @@ export default function InstitutionalOnboarding() {
             >
                 <ArrowLeft className="text-gold size-4" /> Account types
             </Link>
-            <form onSubmit={submit} noValidate className="space-y-6">
-                <Field label="Investor Type" required error={live.errors.category}>
-                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-invalid={!!live.errors.category}>
-                        {[
-                            ['qii', 'Qualified Institutional Investor (QII)'],
-                            ['non_qii', 'Non-Qualified Institutional Investor (Non-QII)']
-                        ].map(([value, label]) => (
-                            <button
-                                type="button"
-                                role="radio"
-                                aria-checked={d.category === value}
-                                key={value}
-                                onClick={() => {
-                                    form.setData('category', value as 'qii' | 'non_qii');
-                                    live.touch('category');
-                                }}
-                                className={cn(
-                                    'rounded-lg border px-4 py-3 text-left text-sm transition',
-                                    d.category === value
-                                        ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white'
-                                        : 'hover:border-navy/40',
-                                    live.errors.category && 'border-rose-400'
-                                )}
-                            >
-                                {label}
-                            </button>
-                        ))}
+            <form onSubmit={submit} noValidate>
+                {/* A disabled fieldset locks every control inside it while the request is being sent. */}
+                <fieldset disabled={form.processing} className="min-w-0 space-y-6">
+                    <Field label="Investor Type" required error={live.errors.category}>
+                        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-invalid={!!live.errors.category}>
+                            {[
+                                ['qii', 'Qualified Institutional Investor (QII)'],
+                                ['non_qii', 'Non-Qualified Institutional Investor (Non-QII)']
+                            ].map(([value, label]) => (
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={d.category === value}
+                                    key={value}
+                                    onClick={() => {
+                                        form.setData('category', value as 'qii' | 'non_qii');
+                                        live.touch('category');
+                                    }}
+                                    className={cn(
+                                        'rounded-lg border px-4 py-3 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-60',
+                                        d.category === value
+                                            ? 'border-navy bg-navy/5 text-navy font-medium dark:text-white'
+                                            : 'hover:border-navy/40',
+                                        live.errors.category && 'border-rose-400'
+                                    )}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </Field>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <TextField
+                            label="Registered Institution Name"
+                            required
+                            value={d.name}
+                            onChange={(v) => form.setData('name', v)}
+                            {...live.bind('name')}
+                            className="sm:col-span-2"
+                        />
+                        <TextField
+                            label="CAC Registration Number"
+                            required
+                            value={d.registration_number}
+                            onChange={(v) => form.setData('registration_number', v)}
+                            {...live.bind('registration_number')}
+                        />
+                        <TextField
+                            label="Institution Email"
+                            type="email"
+                            required
+                            value={d.email}
+                            onChange={(v) => form.setData('email', v)}
+                            {...live.bind('email')}
+                        />
+                        <TextField
+                            label="Registered Address"
+                            value={d.address}
+                            onChange={(v) => form.setData('address', v)}
+                            {...live.bind('address')}
+                            className="sm:col-span-2"
+                        />
                     </div>
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField
-                        label="Registered Institution Name"
-                        required
-                        value={d.name}
-                        onChange={(v) => form.setData('name', v)}
-                        {...live.bind('name')}
-                        className="sm:col-span-2"
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <FileField
+                            label="Certificate of Incorporation"
+                            required
+                            file={d.certificate}
+                            onChange={setFile('certificate')}
+                            error={live.errors.certificate}
+                            hint="PDF, JPG or PNG, up to 5 MB."
+                        />
+                        <FileField
+                            label="Memorandum & Articles of Association"
+                            accept=".pdf"
+                            maxSizeMB={10}
+                            file={d.memorandum}
+                            onChange={setFile('memorandum')}
+                            error={live.errors.memorandum}
+                        />
+                        <FileField
+                            label="CAC 7 (Directors)"
+                            file={d.cac_directors}
+                            onChange={setFile('cac_directors')}
+                            error={live.errors.cac_directors}
+                        />
+                        <FileField
+                            label="CAC 7 (Shareholders)"
+                            file={d.cac_shareholders}
+                            onChange={setFile('cac_shareholders')}
+                            error={live.errors.cac_shareholders}
+                        />
+                    </div>
+                    <fieldset className="space-y-2">
+                        <legend className="text-navy text-center text-sm font-semibold uppercase dark:text-white">Representatives</legend>
+                        <UsersEditor
+                            accessLevels={false}
+                            users={d.users}
+                            onChange={(u) => form.setData('users', u)}
+                            errors={live.errors}
+                            onBlur={live.touch}
+                        />
+                    </fieldset>
+                    <ConsentNotice
+                        checked={d.consent}
+                        onChange={(v) => {
+                            form.setData('consent', v);
+                            live.touch('consent');
+                        }}
+                        error={live.errors.consent}
                     />
-                    <TextField
-                        label="CAC Registration Number"
-                        required
-                        value={d.registration_number}
-                        onChange={(v) => form.setData('registration_number', v)}
-                        {...live.bind('registration_number')}
-                    />
-                    <TextField
-                        label="Institution Email"
-                        type="email"
-                        required
-                        value={d.email}
-                        onChange={(v) => form.setData('email', v)}
-                        {...live.bind('email')}
-                    />
-                    <TextField
-                        label="Registered Address"
-                        value={d.address}
-                        onChange={(v) => form.setData('address', v)}
-                        {...live.bind('address')}
-                        className="sm:col-span-2"
-                    />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <FileField
-                        label="Certificate of Incorporation"
-                        required
-                        file={d.certificate}
-                        onChange={setFile('certificate')}
-                        error={live.errors.certificate}
-                        hint="PDF, JPG or PNG, up to 5 MB."
-                    />
-                    <FileField
-                        label="Memorandum & Articles of Association"
-                        accept=".pdf"
-                        maxSizeMB={10}
-                        file={d.memorandum}
-                        onChange={setFile('memorandum')}
-                        error={live.errors.memorandum}
-                    />
-                    <FileField
-                        label="CAC 7 (Directors)"
-                        file={d.cac_directors}
-                        onChange={setFile('cac_directors')}
-                        error={live.errors.cac_directors}
-                    />
-                    <FileField
-                        label="CAC 7 (Shareholders)"
-                        file={d.cac_shareholders}
-                        onChange={setFile('cac_shareholders')}
-                        error={live.errors.cac_shareholders}
-                    />
-                </div>
-                <fieldset className="space-y-2">
-                    <legend className="text-navy text-center text-sm font-semibold uppercase dark:text-white">Representatives</legend>
-                    <UsersEditor
-                        accessLevels={false}
-                        users={d.users}
-                        onChange={(u) => form.setData('users', u)}
-                        errors={live.errors}
-                        onBlur={live.touch}
-                    />
+                    <Button type="submit" className="w-full" disabled={form.processing}>
+                        {form.processing && <LoaderCircle className="size-4 animate-spin" />}
+                        Submit Onboarding Request
+                    </Button>
+                    {live.submitted && !live.isValid && (
+                        <p className="text-destructive -mt-3 text-center text-xs">Correct the highlighted fields to submit your request.</p>
+                    )}
                 </fieldset>
-                <ConsentNotice
-                    checked={d.consent}
-                    onChange={(v) => {
-                        form.setData('consent', v);
-                        live.touch('consent');
-                    }}
-                    error={live.errors.consent}
-                />
-                <Button type="submit" className="w-full" disabled={form.processing}>
-                    {form.processing && <LoaderCircle className="size-4 animate-spin" />}
-                    Submit Onboarding Request
-                </Button>
-                {live.submitted && !live.isValid && (
-                    <p className="text-destructive -mt-3 text-center text-xs">Correct the highlighted fields to submit your request.</p>
-                )}
             </form>
         </AuthBrandLayout>
     );

@@ -34,7 +34,8 @@ const AuthRoutes: AppRoute[] = [
     { path: '/register/submitted', page: 'onboarding/submitted', props: submittedProps, guest: true },
     { path: '/register/tsp', page: 'onboarding/tsp', guest: true },
     { path: '/register/institutional', page: 'onboarding/institutional', guest: true },
-    { path: '/register/regulator', page: 'onboarding/regulator', guest: true },
+    // Loads the account types to know whether Regulator self-registration is switched on.
+    { path: '/register/regulator', page: 'onboarding/regulator', api: 'onboarding/account-types', guest: true },
     {
         path: '/register/retail',
         page: 'onboarding/retail',

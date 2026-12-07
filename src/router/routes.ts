@@ -25,6 +25,7 @@ export const routes: Record<string, string> = {
     "admin.banks.store": "/admin/banks",
     "admin.banks.update": "/admin/banks/{bank}",
     "admin.banks.destroy": "/admin/banks/{bank}",
+    "admin.regulators.store": "/admin/regulators",
     "admin.settings": "/admin/settings",
     "admin.settings.update": "/admin/settings",
     "admin.users.index": "/admin/users",
