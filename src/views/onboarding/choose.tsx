@@ -2,6 +2,7 @@ import AuthBrandLayout from '@/layouts/auth/auth-brand-layout';
 import { Head, Link } from '@/lib/app';
 import { cn } from '@/lib/utils';
 import { ArrowRight, Building2, Landmark, ShieldCheck, UserRound } from 'lucide-react';
+import { useEffect } from 'react';
 
 const icons = {
     retail: UserRound,
@@ -46,6 +47,12 @@ export default function Choose({
     /** Off: FMDQ creates Regulator accounts, so that card leads to sign-in instead of a form. */
     regulatorSelfRegistration?: boolean;
 }) {
+    // Coming back to this screen starts over: a retail applicant verifies their BVN again.
+    useEffect(() => {
+        sessionStorage.removeItem('eoffering_retail_verification');
+        sessionStorage.removeItem('eoffering_retail_applicant');
+    }, []);
+
     return (
         <AuthBrandLayout title="Select Account Type" description="Choose the account type that describes you to continue." wide>
             <Head title="Register" />

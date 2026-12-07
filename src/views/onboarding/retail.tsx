@@ -1,3 +1,4 @@
+import { BankAccountFields } from '@/components/bank-account-fields';
 import { TextField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { ConsentNotice } from '@/components/onboarding/consent';
@@ -10,9 +11,14 @@ import { confirmSubmit } from '@/lib/alert';
 import { Head, Link, useForm } from '@/lib/app';
 import { check, rules, useLiveValidation } from '@/lib/validation';
 import { ArrowLeft, BadgeCheck, LoaderCircle } from 'lucide-react';
-import { FormEvent } from 'react';
+import { FormEvent, useEffect } from 'react';
 
 const CONSENT = 'Please review and accept the Data Privacy and Consent notice.';
+
+/** What the applicant typed on step 1 (names and email), kept for the tab while they verify their BVN. */
+const APPLICANT_KEY = 'eoffering_retail_applicant';
+const typedApplicant = (): { first_name?: string; last_name?: string; email?: string } =>
+    JSON.parse(sessionStorage.getItem(APPLICANT_KEY) ?? '{}');
 
 interface Verified {
     first_name: string;
@@ -28,9 +34,10 @@ interface Verified {
  * settlement details. BVN data comes from the server, never from the browser.
  */
 export default function RetailOnboarding({ verified, usesIgree }: { verified: Verified | null; usesIgree: boolean }) {
-    const verify = useForm({ consent: false as boolean, bvn: '', first_name: '', last_name: '', date_of_birth: '' });
+    const verify = useForm({ consent: false as boolean, bvn: '', first_name: '', last_name: '', email: '', date_of_birth: '' });
     const complete = useForm({
-        email: verified?.email ?? '',
+        // The BVN record's email when it has one, otherwise the one typed on step 1.
+        email: verified?.email || typedApplicant().email || '',
         address: verified?.address ?? '',
         csd_name: 'CSCS',
         csd_account_number: '',
@@ -42,17 +49,24 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
     const v = verify.data;
     const c = complete.data;
 
-    // Step 1 mirrors OnboardingController::retailVerify; with iGree only consent is collected here.
+    // Step 2 opens in the same page after a manual check, so the typed email is carried over here too.
+    useEffect(() => {
+        if (verified && !complete.data.email) complete.setData('email', verified.email || typedApplicant().email || '');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [verified]);
+
+    // Step 1 mirrors OnboardingController::retailVerify; with iGree the BVN itself is entered on the consent page.
     const verifyLive = useLiveValidation(
         verify.errors as Record<string, string>,
         check({
             consent: [v.consent, rules.accepted(CONSENT)],
+            first_name: [v.first_name, rules.required('Enter your first name as it appears on your BVN.'), rules.max(100)],
+            last_name: [v.last_name, rules.required('Enter your last name as it appears on your BVN.'), rules.max(100)],
+            email: [v.email, rules.required('Enter your email address.'), rules.email(), rules.max(191)],
             ...(usesIgree
                 ? {}
                 : {
                       bvn: [v.bvn, rules.required('Enter your BVN.'), rules.digits(11, 'Your BVN must be exactly 11 digits.')],
-                      first_name: [v.first_name, rules.required('Enter your first name as it appears on your BVN.'), rules.max(100)],
-                      last_name: [v.last_name, rules.required('Enter your last name as it appears on your BVN.'), rules.max(100)],
                       date_of_birth: [v.date_of_birth, rules.pastDate('Your date of birth must be before today.')]
                   })
         } as Parameters<typeof check>[0])
@@ -107,51 +121,70 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
                                       confirmText: 'Yes, Validate'
                                   }
                         );
-                        if (confirmed) verify.post(route('onboarding.retail.verify'));
+                        if (!confirmed) return;
+                        // Kept across the trip to the consent page, to fill step 2 where the BVN record has no value.
+                        sessionStorage.setItem(
+                            APPLICANT_KEY,
+                            JSON.stringify({ first_name: v.first_name.trim(), last_name: v.last_name.trim(), email: v.email.trim() })
+                        );
+                        verify.post(route('onboarding.retail.verify'));
                     }}
                 >
                     {/* A disabled fieldset locks every control inside it while the request is being sent. */}
                     <fieldset disabled={verify.processing} className="min-w-0 space-y-4">
-                        {usesIgree ? (
+                        {usesIgree && (
                             <p className="text-muted-foreground text-sm">
                                 You will be taken to the secure BVN consent page. After you approve, you return here to finish registration.
+                                Your names will be updated to match your BVN record.
                             </p>
-                        ) : (
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <TextField
-                                    label="BVN"
-                                    required
-                                    inputMode="numeric"
-                                    maxLength={11}
-                                    value={v.bvn}
-                                    onChange={(val) => verify.setData('bvn', val.replace(/\D/g, ''))}
-                                    hint="11 digits"
-                                    {...verifyLive.bind('bvn')}
-                                />
-                                <TextField
-                                    label="Date of Birth"
-                                    type="date"
-                                    max={new Date(Date.now() - 864e5).toISOString().slice(0, 10)}
-                                    value={v.date_of_birth}
-                                    onChange={(val) => verify.setData('date_of_birth', val)}
-                                    {...verifyLive.bind('date_of_birth')}
-                                />
-                                <TextField
-                                    label="First Name (as on BVN)"
-                                    required
-                                    value={v.first_name}
-                                    onChange={(val) => verify.setData('first_name', val)}
-                                    {...verifyLive.bind('first_name')}
-                                />
-                                <TextField
-                                    label="Last Name (as on BVN)"
-                                    required
-                                    value={v.last_name}
-                                    onChange={(val) => verify.setData('last_name', val)}
-                                    {...verifyLive.bind('last_name')}
-                                />
-                            </div>
                         )}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {!usesIgree && (
+                                <>
+                                    <TextField
+                                        label="BVN"
+                                        required
+                                        inputMode="numeric"
+                                        maxLength={11}
+                                        value={v.bvn}
+                                        onChange={(val) => verify.setData('bvn', val.replace(/\D/g, ''))}
+                                        hint="11 digits"
+                                        {...verifyLive.bind('bvn')}
+                                    />
+                                    <TextField
+                                        label="Date of Birth"
+                                        type="date"
+                                        max={new Date(Date.now() - 864e5).toISOString().slice(0, 10)}
+                                        value={v.date_of_birth}
+                                        onChange={(val) => verify.setData('date_of_birth', val)}
+                                        {...verifyLive.bind('date_of_birth')}
+                                    />
+                                </>
+                            )}
+                            <TextField
+                                label="First Name (as on BVN)"
+                                required
+                                value={v.first_name}
+                                onChange={(val) => verify.setData('first_name', val)}
+                                {...verifyLive.bind('first_name')}
+                            />
+                            <TextField
+                                label="Last Name (as on BVN)"
+                                required
+                                value={v.last_name}
+                                onChange={(val) => verify.setData('last_name', val)}
+                                {...verifyLive.bind('last_name')}
+                            />
+                            <TextField
+                                label="Email Address"
+                                type="email"
+                                required
+                                value={v.email}
+                                onChange={(val) => verify.setData('email', val)}
+                                {...verifyLive.bind('email')}
+                                className="sm:col-span-2"
+                            />
+                        </div>
                         {usesIgree && <InputError message={verifyLive.errors.bvn} />}
                         <ConsentNotice
                             checked={v.consent}
@@ -226,26 +259,22 @@ export default function RetailOnboarding({ verified, usesIgree }: { verified: Ve
                                 onChange={(val) => complete.setData('csd_account_number', val)}
                                 {...completeLive.bind('csd_account_number')}
                             />
-                            <TextField
-                                label="Bank Name"
-                                value={c.bank_name}
-                                onChange={(val) => complete.setData('bank_name', val)}
-                                {...completeLive.bind('bank_name')}
-                            />
-                            <TextField
-                                label="Account Number"
-                                inputMode="numeric"
-                                maxLength={10}
-                                value={c.bank_account_number}
-                                onChange={(val) => complete.setData('bank_account_number', val.replace(/\D/g, '').slice(0, 10))}
-                                {...completeLive.bind('bank_account_number')}
-                            />
-                            <TextField
-                                label="Account Name"
-                                value={c.bank_account_name}
-                                onChange={(val) => complete.setData('bank_account_name', val)}
-                                {...completeLive.bind('bank_account_name')}
-                                className="sm:col-span-2"
+                            {/* Bank from the platform's list; the account name is fetched from the bank once 10 digits are typed. */}
+                            <BankAccountFields
+                                onboarding
+                                bankName={c.bank_name}
+                                accountNumber={c.bank_account_number}
+                                accountName={c.bank_account_name}
+                                errors={{
+                                    bankName: completeLive.errors.bank_name,
+                                    accountNumber: completeLive.errors.bank_account_number,
+                                    accountName: completeLive.errors.bank_account_name
+                                }}
+                                onChange={(patch) => {
+                                    if (patch.bankName !== undefined) complete.setData('bank_name', patch.bankName);
+                                    if (patch.accountNumber !== undefined) complete.setData('bank_account_number', patch.accountNumber);
+                                    if (patch.accountName !== undefined) complete.setData('bank_account_name', patch.accountName);
+                                }}
                             />
                         </div>
                         <div className="flex items-start gap-2">
