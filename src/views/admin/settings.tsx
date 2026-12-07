@@ -20,6 +20,7 @@ type Settings = {
     platform_fee_bank_name: string;
     platform_fee_account_name: string;
     platform_fee_account_number: string;
+    regulator_self_registration_enabled: boolean;
 };
 
 /** On / off switch with its label and explanation. */
@@ -258,6 +259,20 @@ export default function AdminSettings({
                                 />
                             </div>
                         </div>
+                    </Section>
+
+                    <Section
+                        className="[&_h2]:tracking-wide [&_h2]:uppercase"
+                        title="Regulator onboarding"
+                        description="How SEC and CBN users join the platform."
+                    >
+                        <SwitchRow
+                            id="regulator-self-registration"
+                            checked={!!form.data.regulator_self_registration_enabled}
+                            onChange={(v) => form.setData('regulator_self_registration_enabled', v)}
+                            label="Allow Regulator (SEC/CBN) self-registration"
+                            description="When on, Regulator (SEC/CBN) is offered on the public registration screen and each request waits for FMDQ approval. When off, it is removed from that screen and only an FMDQ Admin can add Regulator users, from the Users page. Requests already submitted can still be reviewed."
+                        />
                     </Section>
 
                     <div className="flex justify-end">

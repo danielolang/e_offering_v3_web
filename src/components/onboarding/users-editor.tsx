@@ -94,7 +94,7 @@ export function UsersEditor({
                                 value={u.access_level}
                                 onChange={(e) => set(i, { access_level: e.target.value as OnboardUser['access_level'] })}
                                 aria-label={`${noun} ${i + 1} access level`}
-                                className="border-input bg-background h-9 rounded-md border px-2 text-sm"
+                                className="border-input bg-background h-9 rounded-md border px-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <option value="inputter">Inputter</option>
                                 <option value="authoriser">Authoriser</option>

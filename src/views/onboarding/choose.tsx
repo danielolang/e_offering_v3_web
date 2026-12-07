@@ -38,7 +38,14 @@ function emphasiseTerms(text: string) {
 }
 
 /** CR s3: four account types, each with a clear, compact card presentation fitting cleanly on screen. */
-export default function Choose({ accountTypes }: { accountTypes: Record<string, { label: string; description: string }> }) {
+export default function Choose({
+    accountTypes,
+    regulatorSelfRegistration = true
+}: {
+    accountTypes: Record<string, { label: string; description: string }>;
+    /** Off: FMDQ creates Regulator accounts, so that card leads to sign-in instead of a form. */
+    regulatorSelfRegistration?: boolean;
+}) {
     return (
         <AuthBrandLayout title="Select Account Type" description="Choose the account type that describes you to continue." wide>
             <Head title="Register" />
@@ -49,7 +56,7 @@ export default function Choose({ accountTypes }: { accountTypes: Record<string, 
                     return (
                         <Link
                             key={key}
-                            href={route('onboarding.form', key)}
+                            href={key === 'regulator' && !regulatorSelfRegistration ? route('login') : route('onboarding.form', key)}
                             className={cn(
                                 'group bg-card flex flex-col justify-between rounded-xl border p-3.5 transition-all outline-hidden sm:p-4',
                                 'hover:border-navy hover:bg-primary/10 hover:-translate-y-0.5 hover:shadow-md',

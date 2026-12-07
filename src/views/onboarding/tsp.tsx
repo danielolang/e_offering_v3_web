@@ -67,66 +67,71 @@ export default function TspOnboarding() {
                     <Steps steps={['Institution', 'Users', 'FMDQ Review']} current={form.data.name && form.data.proof ? 1 : 0} />
                 </div>
             </div>
-            <form onSubmit={submit} noValidate className="space-y-6">
-                <fieldset className="grid gap-4 pt-2 sm:grid-cols-2">
-                    <legend className="text-navy mb-2 text-center text-sm font-semibold uppercase dark:text-white">
-                        Institution Details
-                    </legend>
-                    <TextField
-                        label="Institution Name"
-                        required
-                        value={d.name}
-                        onChange={(v) => form.setData('name', v)}
-                        {...live.bind('name')}
-                    />
-                    <TextField
-                        label="Institution Email"
-                        type="email"
-                        required
-                        value={d.email}
-                        onChange={(v) => form.setData('email', v)}
-                        {...live.bind('email')}
-                    />
-                    <TextField
-                        label="FMDQ Registration Number (optional)"
-                        value={d.registration_number}
-                        onChange={(v) => form.setData('registration_number', v)}
-                        {...live.bind('registration_number')}
-                    />
-                    <FileField
-                        label="Proof of Registration"
-                        required
-                        file={d.proof}
-                        onChange={(f) => {
-                            form.setData('proof', f);
-                            live.touch('proof');
+            <form onSubmit={submit} noValidate>
+                {/* A disabled fieldset locks every control inside it while the request is being sent. */}
+                <fieldset disabled={form.processing} className="min-w-0 space-y-6">
+                    <fieldset className="grid gap-4 pt-2 sm:grid-cols-2">
+                        <legend className="text-navy mb-2 text-center text-sm font-semibold uppercase dark:text-white">
+                            Institution Details
+                        </legend>
+                        <TextField
+                            label="Institution Name"
+                            required
+                            value={d.name}
+                            onChange={(v) => form.setData('name', v)}
+                            {...live.bind('name')}
+                        />
+                        <TextField
+                            label="Institution Email"
+                            type="email"
+                            required
+                            value={d.email}
+                            onChange={(v) => form.setData('email', v)}
+                            {...live.bind('email')}
+                        />
+                        <TextField
+                            label="FMDQ Registration Number (optional)"
+                            value={d.registration_number}
+                            onChange={(v) => form.setData('registration_number', v)}
+                            {...live.bind('registration_number')}
+                        />
+                        <FileField
+                            label="Proof of Registration"
+                            required
+                            file={d.proof}
+                            onChange={(f) => {
+                                form.setData('proof', f);
+                                live.touch('proof');
+                            }}
+                            error={live.errors.proof}
+                            hint="PDF, JPG or PNG, up to 5 MB."
+                        />
+                    </fieldset>
+
+                    <fieldset className="space-y-2 pt-2">
+                        <legend className="text-navy text-center text-sm font-semibold uppercase dark:text-white">Authorised Users</legend>
+                        <UsersEditor users={d.users} onChange={(u) => form.setData('users', u)} errors={live.errors} onBlur={live.touch} />
+                    </fieldset>
+
+                    <ConsentNotice
+                        checked={d.consent}
+                        onChange={(v) => {
+                            form.setData('consent', v);
+                            live.touch('consent');
                         }}
-                        error={live.errors.proof}
-                        hint="PDF, JPG or PNG, up to 5 MB."
+                        error={live.errors.consent}
                     />
+
+                    <Button type="submit" className="w-full" disabled={form.processing}>
+                        {form.processing && <LoaderCircle className="size-4 animate-spin" />}
+                        Submit Application
+                    </Button>
+                    {live.submitted && !live.isValid && (
+                        <p className="text-destructive -mt-3 text-center text-xs">
+                            Correct the highlighted fields to submit your application.
+                        </p>
+                    )}
                 </fieldset>
-
-                <fieldset className="space-y-2 pt-2">
-                    <legend className="text-navy text-center text-sm font-semibold uppercase dark:text-white">Authorised Users</legend>
-                    <UsersEditor users={d.users} onChange={(u) => form.setData('users', u)} errors={live.errors} onBlur={live.touch} />
-                </fieldset>
-
-                <ConsentNotice
-                    checked={d.consent}
-                    onChange={(v) => {
-                        form.setData('consent', v);
-                        live.touch('consent');
-                    }}
-                    error={live.errors.consent}
-                />
-
-                <Button type="submit" className="w-full" disabled={form.processing}>
-                    {form.processing && <LoaderCircle className="size-4 animate-spin" />}
-                    Submit Application
-                </Button>
-                {live.submitted && !live.isValid && (
-                    <p className="text-destructive -mt-3 text-center text-xs">Correct the highlighted fields to submit your application.</p>
-                )}
             </form>
         </AuthBrandLayout>
     );
