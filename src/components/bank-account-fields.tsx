@@ -18,8 +18,9 @@ interface Directory {
 // One request for the whole app; every form shares the answer.
 let directory: Promise<Directory> | null = null;
 
-function loadDirectory(): Promise<Directory> {
-    directory ??= api('GET', 'banks')
+function loadDirectory(onboarding = false): Promise<Directory> {
+    // The same list either way; a visitor who is not signed in yet reads it from the onboarding route.
+    directory ??= api('GET', onboarding ? 'onboarding/banks' : 'banks')
         .then((result) => ({ banks: (result.data?.banks ?? []) as Bank[], lookup: result.data?.lookup === true }))
         .catch(() => {
             // Not remembered, so the next form tries again.
@@ -34,11 +35,11 @@ export function forgetBanks(): void {
     directory = null;
 }
 
-export function useBanks(): Directory & { loading: boolean } {
+export function useBanks(onboarding = false): Directory & { loading: boolean } {
     const [state, setState] = useState<Directory & { loading: boolean }>({ banks: [], lookup: false, loading: true });
     useEffect(() => {
         let active = true;
-        void loadDirectory().then((d) => active && setState({ ...d, loading: false }));
+        void loadDirectory(onboarding).then((d) => active && setState({ ...d, loading: false }));
         return () => {
             active = false;
         };
@@ -65,8 +66,11 @@ export function BankAccountFields({
     errors = {},
     labels = {},
     required,
-    className
+    className,
+    onboarding = false
 }: {
+    /** Retail onboarding (no signed-in user): the lookup is authorised by the BVN verification token. */
+    onboarding?: boolean;
     bankName: string;
     accountNumber: string;
     accountName: string;
@@ -77,7 +81,7 @@ export function BankAccountFields({
     /** Applied to each of the three fields, e.g. a grid column span. */
     className?: string;
 }) {
-    const { banks, lookup, loading } = useBanks();
+    const { banks, lookup, loading } = useBanks(onboarding);
     const bankId = useId();
     const nameId = useId();
     const [check, setCheck] = useState<Check>({ state: 'idle' });
@@ -110,7 +114,14 @@ export function BankAccountFields({
         let active = true;
         setCheck({ state: 'checking' });
         const timer = window.setTimeout(() => {
-            api('GET', `banks/resolve?account_number=${accountNumber}&bank_code=${encodeURIComponent(bank!.code)}`)
+            const request = onboarding
+                ? api('POST', 'onboarding/banks/resolve', {
+                      account_number: accountNumber,
+                      bank_code: bank!.code,
+                      verification: JSON.parse(sessionStorage.getItem('eoffering_retail_verification') ?? '{}').verification
+                  })
+                : api('GET', `banks/resolve?account_number=${accountNumber}&bank_code=${encodeURIComponent(bank!.code)}`);
+            request
                 .then((result) => {
                     if (!active) return;
                     latest.current({ accountName: String(result.data?.account_name ?? '') });
@@ -118,7 +129,10 @@ export function BankAccountFields({
                 })
                 .catch((e: ApiError) => {
                     if (!active) return;
-                    setCheck({ state: 'failed', message: e.errors?.account_number?.[0] ?? e.errors?.bank_code?.[0] ?? e.message });
+                    setCheck({
+                        state: 'failed',
+                        message: e.errors?.account_number?.[0] ?? e.errors?.bank_code?.[0] ?? e.errors?.verification?.[0] ?? e.message
+                    });
                 });
         }, 400);
 
