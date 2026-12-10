@@ -18,9 +18,11 @@ const otpProps = () => {
 const submittedProps = () => window.history.state?.usr ?? { kind: 'request', reference: null };
 
 const finishBvnConsent = (search: URLSearchParams, clearQuery: () => void) => {
+    // iGree returns either a temporary code or the BVN record itself (base64 JSON in bvn_data).
     const code = search.get('code') ?? search.get('temp_code');
-    if (!code) return;
-    router.post('/register/retail/fetch', { code });
+    const bvnData = search.get('bvn_data');
+    if (!code && !bvnData) return;
+    router.post('/register/retail/fetch', code ? { code } : { bvn_data: bvnData });
     clearQuery();
 };
 
