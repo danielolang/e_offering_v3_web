@@ -24,7 +24,8 @@ export default function RegulatorOnboarding({ regulatorSelfRegistration = true }
         form.errors as Record<string, string>,
         check({
             regulator_body: [d.regulator_body, rules.required('Select the regulator.')],
-            name: [d.name, rules.required('Enter the Contact Name.'), rules.max(191)],
+            // The API checks this with the institution-name rule (OnboardingController::storeRegulator).
+            name: [d.name, rules.required('Enter the Contact Name.'), rules.institutionName('Name contains invalid characters.'), rules.max(191)],
             email: [d.email, rules.required('Enter your Email Address.'), rules.email(), rules.max(191)],
             phone: [d.phone, rules.required('Enter your Phone Number.'), rules.phone(), rules.max(30)],
             consent: [d.consent, rules.accepted(CONSENT)]

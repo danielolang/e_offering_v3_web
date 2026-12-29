@@ -29,7 +29,7 @@ export default function TspOnboarding() {
         form.errors as Record<string, string>,
         check(
             {
-                name: [d.name, rules.required('Enter the institution Name.'), rules.max(191)],
+                name: [d.name, rules.required('Enter the institution Name.'), rules.institutionName(), rules.max(191)],
                 email: [d.email, rules.required("Enter the institution's Email Address."), rules.email(), rules.max(191)],
                 registration_number: [d.registration_number, rules.max(60)],
                 proof: [d.proof, rules.required('Upload the Proof of Registration.')],

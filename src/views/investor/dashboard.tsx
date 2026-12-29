@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCompact, formatDateTime, formatMoney, formatRelative } from '@/lib/format';
 import { bidStatus, outcomeStatus, paymentStatus } from '@/lib/labels';
 import { type AppNotification, type Offer, type SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@/lib/app';
+import { Head, Link, openNotification, usePage } from '@/lib/app';
 import { OfferCard } from './offers/index';
 
 export interface BidRow {
@@ -128,7 +128,7 @@ export default function InvestorDashboard({ stats, portfolio, openOffers, bids, 
                             <ul className="space-y-3">
                                 {notifications.map((n) => (
                                     <li key={n.id}>
-                                        <button type="button" onClick={() => router.post(route('notifications.read', n.id))} className="text-left text-sm">
+                                        <button type="button" onClick={() => openNotification(n)} className="text-left text-sm">
                                             <span className={n.read_at ? '' : 'font-semibold'}>{n.title}</span>
                                             <span className="text-muted-foreground block text-xs">{formatRelative(n.created_at)}</span>
                                         </button>

@@ -32,6 +32,8 @@ const AuthRoutes: AppRoute[] = [
     { path: '/auth/otp', page: 'auth/otp', props: otpProps, guest: true },
     { path: '/auth/forgot-password', page: 'auth/forgot-password', guest: true },
     { path: '/auth/reset-password', page: 'auth/reset-password', props: fromQuery },
+    // Shown after sign-in until the current Data Privacy Notice is accepted (see Guarded).
+    { path: '/auth/privacy-consent', page: 'auth/privacy-consent', auth: true },
     { path: '/register', page: 'onboarding/choose', api: 'onboarding/account-types', guest: true },
     { path: '/register/submitted', page: 'onboarding/submitted', props: submittedProps, guest: true },
     { path: '/register/tsp', page: 'onboarding/tsp', guest: true },

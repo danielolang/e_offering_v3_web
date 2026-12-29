@@ -20,6 +20,8 @@ export interface ApiUser {
     tspFullAccess: boolean;
     unreadNotifications: number;
     idleTimeout: number;
+    privacyConsentRequired: boolean;
+    privacyNoticeVersion: string;
 }
 
 const TOKEN_KEY = 'eoffering_token';
@@ -44,7 +46,9 @@ function toAuthUser(user: ApiUser): AuthUser {
         role_label: user.roleLabel,
         investor_category: user.investorCategory,
         institution: user.institution ? { id: user.institution.id, name: user.institution.name, type: user.institution.type, regulator_body: user.institution.regulatorBody } : null,
-        tsp_full_access: user.tspFullAccess
+        tsp_full_access: user.tspFullAccess,
+        privacy_consent_required: user.privacyConsentRequired,
+        privacy_notice_version: user.privacyNoticeVersion
     };
 }
 

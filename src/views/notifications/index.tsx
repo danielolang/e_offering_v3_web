@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type AppNotification, type Paginated } from '@/types';
-import { Head, router } from '@/lib/app';
+import { Head, openNotification, router } from '@/lib/app';
 import { Bell, CheckCheck } from 'lucide-react';
 
 export default function Notifications({ notifications }: { notifications: Paginated<AppNotification> }) {
@@ -37,7 +37,7 @@ export default function Notifications({ notifications }: { notifications: Pagina
                                 <li key={n.id}>
                                     <button
                                         type="button"
-                                        onClick={() => router.post(route('notifications.read', n.id))}
+                                        onClick={() => openNotification(n)}
                                         className={cn('hover:bg-muted/50 flex w-full items-start gap-3 px-5 py-4 text-left', !n.read_at && 'bg-gold/5')}
                                     >
                                         <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read_at ? 'bg-transparent' : 'bg-gold')} aria-hidden />

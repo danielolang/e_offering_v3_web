@@ -49,7 +49,7 @@ export default function InstitutionalOnboarding() {
         check(
             {
                 category: [d.category, rules.required('Select the investor type.')],
-                name: [d.name, rules.required('Enter the registered institution name.'), rules.max(191)],
+                name: [d.name, rules.required('Enter the registered institution name.'), rules.institutionName(), rules.max(191)],
                 registration_number: [d.registration_number, rules.required('Enter the CAC registration number.'), rules.max(60)],
                 email: [d.email, rules.required("Enter the institution's email address."), rules.email(), rules.max(191)],
                 address: [d.address, rules.max(255)],

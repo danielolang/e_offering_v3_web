@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageLoader } from '@/components/page-loader';
 import AppLayout from '@/layouts/app-layout';
-import { api, ApiError, apiPath, installDownloadLinks, setNavigate, useAppState, usePageProps } from '@/lib/app';
+import { api, ApiError, apiPath, installDownloadLinks, markNotificationRead, setNavigate, useAppState, usePageProps } from '@/lib/app';
 import '@/lib/url';
 import { useAuthStore } from '@/stores/auth';
 import type { AuthUser } from '@/types';
@@ -62,6 +62,10 @@ function Screen({ route }: { route: AppRoute }) {
     const signedIn = useAuthStore((s) => !!s.accessToken);
     const [ready, setReady] = useState(!route.api);
     const [failure, setFailure] = useState('');
+    // The navigation whose page has loaded. React reuses this component across routes, so
+    // `ready` can still be true from the previous page on the first render of the next one.
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const markedNotificationRef = useRef<string | null>(null);
 
     useEffect(() => {
         route.onArrive?.(new URLSearchParams(location.search), () => navigate(location.pathname, { replace: true }));
@@ -74,8 +78,12 @@ function Screen({ route }: { route: AppRoute }) {
 
         if (!route.api) {
             usePageProps.setState({ props: local });
+            setFailure('');
             setReady(true);
+            setLoadedKey(location.key);
         } else {
+            setReady(false);
+            setFailure('');
             const path = route.api === true ? apiPath(location.pathname) + location.search : route.api;
             api('GET', path)
                 .then((result) => {
@@ -83,6 +91,7 @@ function Screen({ route }: { route: AppRoute }) {
                     usePageProps.setState({ props: { ...(Array.isArray(result.data) ? {} : result.data), ...local } });
                     setFailure('');
                     setReady(true);
+                    setLoadedKey(location.key);
                 })
                 .catch((e: ApiError) => {
                     if (!active) return;
@@ -103,6 +112,14 @@ function Screen({ route }: { route: AppRoute }) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location.pathname, location.search, reloads]);
+
+    useEffect(() => {
+        const notificationId = (location.state as { markNotificationRead?: string } | null)?.markNotificationRead;
+        // Only once this navigation's page has loaded: never on a "page not available" screen.
+        if (loadedKey !== location.key || failure || !notificationId || markedNotificationRef.current === notificationId) return;
+        markedNotificationRef.current = notificationId;
+        markNotificationRead(notificationId);
+    }, [loadedKey, failure, location.key, location.state]);
 
     // Subscribed, so a page re-renders when its props arrive instead of keeping a stale snapshot.
     const storeProps = usePageProps((s) => s.props);
@@ -131,6 +148,15 @@ function Guarded({ route }: { route: AppRoute }) {
     }
     if (route.auth && !accessToken) {
         return <Navigate to={`/auth/login?returnUrl=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    }
+    // Data Privacy Consent: no module opens until the current notice is accepted. The API
+    // refuses them too; this only spares the user a page that would fail to load.
+    if (accessToken && user?.privacy_consent_required && route.path !== '/auth/privacy-consent' && route.path !== '/auth/reset-password') {
+        const returnUrl = route.guest ? '' : `?returnUrl=${encodeURIComponent(location.pathname + location.search)}`;
+        return <Navigate to={`/auth/privacy-consent${returnUrl}`} replace />;
+    }
+    if (route.path === '/auth/privacy-consent' && accessToken && user && !user.privacy_consent_required) {
+        return <Navigate to={homeFor(user)} replace />;
     }
     if (route.guest && accessToken) {
         return <Navigate to={homeFor(user)} replace />;
@@ -199,7 +225,7 @@ function NavigationBridge() {
 
 export default function AppRouter() {
     return (
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
             <NavigationBridge />
             <Routes>
                 {[...AuthRoutes, ...MainRoutes, ...ScreenRoutes].map((route) => (

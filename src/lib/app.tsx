@@ -69,6 +69,44 @@ export const setNavigate = (navigate: NavigateFunction) => {
     navigateTo = navigate;
 };
 
+/**
+ * Converts a full or relative frontend URL into a router-relative path (stripping any
+ * deployment base path such as "/eoffering" so BrowserRouter does not prepend it twice).
+ */
+export function appPath(target: string): string {
+    const url = new URL(target, window.location.origin);
+    const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+    let pathname = url.pathname;
+    if (base && (pathname === base || pathname.startsWith(`${base}/`))) {
+        pathname = pathname.slice(base.length) || '/';
+    }
+    return `${pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * Opens a notification's target page first and defers marking it as read until that page
+ * loads successfully; notifications without a target URL are marked read immediately.
+ */
+export function openNotification(notification: { id: string; url: string | null; read_at: string | null }): void {
+    if (!notification.url) {
+        if (!notification.read_at) {
+            router.post(route('notifications.read', notification.id));
+        }
+        return;
+    }
+
+    navigateTo(appPath(notification.url), {
+        state: notification.read_at ? undefined : { markNotificationRead: notification.id }
+    });
+}
+
+export function markNotificationRead(id: string): void {
+    void api('POST', `notifications/${id}/read`)
+        .then(() => api('GET', 'auth/me'))
+        .then((result) => useAuthStore.getState().applyUser(result.data))
+        .catch(() => undefined);
+}
+
 /** "/register/..." is the screen address; the API serves those actions under "onboarding/...". */
 export function apiPath(url: string): string {
     return url
@@ -138,9 +176,13 @@ export function installDownloadLinks(): () => void {
         event.preventDefault();
 
         try {
+            // A signed link (invoice and receipt PDFs) is already a complete API address and its
+            // signature covers that exact address, so it is fetched as it is. Rebuilding it from
+            // the API base doubled the API path when the API shares the site's host (UAT).
+            const signed = url.searchParams.has('signature');
             const token = useAuthStore.getState().accessToken;
-            const response = await fetch(`${baseUrl}${apiPath(url.pathname)}${url.search}`, {
-                headers: { Authorization: `Bearer ${token}`, Accept: '*/*' }
+            const response = await fetch(signed ? url.href : `${baseUrl}${apiPath(url.pathname)}${url.search}`, {
+                headers: signed ? { Accept: '*/*' } : { Authorization: `Bearer ${token}`, Accept: '*/*' }
             });
             if (!response.ok) throw new Error('The file could not be downloaded. Please try again.');
             const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'download';
@@ -217,6 +259,15 @@ function applyResult(path: string, result: any) {
         return;
     }
 
+    // Consent given: store the updated user (which lifts the router's consent gate) and go on
+    // to the page the user was heading for, else their dashboard.
+    if (path === 'auth/privacy-consent' && data.user) {
+        auth.applyUser(data.user);
+        if (result?.message) app.setFlash('success', result.message);
+        navigateTo(new URLSearchParams(window.location.search).get('returnUrl') ?? '/dashboard', { replace: true });
+        return;
+    }
+
     // A milestone (e.g. full access unlocked) gets a pop-up on the page it opens, not a toast.
     const popup = data.popup as { title?: string; text?: string; icon?: 'success' | 'warning' } | undefined;
     if (popup) void (popup.icon === 'warning' ? alertWarning : alertSuccess)(popup.title ?? 'Success', popup.text ?? result?.message ?? '');
@@ -240,7 +291,7 @@ function applyResult(path: string, result: any) {
     } else if (typeof data.redirect === 'string') {
         goTo(data.redirect);
     } else if (typeof data.url === 'string') {
-        goTo(new URL(data.url).pathname);
+        goTo(appPath(data.url));
     } else if (path === 'auth/reset-password') {
         navigateTo('/auth/login');
     } else {

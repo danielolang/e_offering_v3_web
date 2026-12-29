@@ -525,9 +525,12 @@ export default function TspDashboard({ stats, byType = [], recentOffers = [], up
                     <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                             <h3 className="text-base font-bold text-slate-900 dark:text-white">Your Team</h3>
-                            <span className="text-xs font-semibold text-slate-500 transition hover:text-slate-900 cursor-pointer dark:text-slate-400 dark:hover:text-white">
-                                Directory
-                            </span>
+                            <Link
+                                href={route('tsp.users.index')}
+                                className="text-xs font-semibold text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                            >
+                                {auth.user.access_level === 'inputter' ? 'Manage users' : 'Directory'}
+                            </Link>
                         </div>
 
                         <div className="mt-4 space-y-4">

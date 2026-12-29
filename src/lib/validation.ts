@@ -50,6 +50,31 @@ export const rules = {
         (v) =>
             !blank(v) && !/^\+?\d{7,15}$/.test(text(v).replace(/[\s\-().]/g, '')) ? message : undefined,
 
+    /**
+     * Institution names: letters, numbers, spaces and . , & ' ’ ( ) / -, with at least one
+     * letter or number. Mirrors OnboardingController::INSTITUTION_NAME_REGEX, so markup such as
+     * <script> is refused before submitting.
+     */
+    institutionName:
+        (message = 'Institution name contains invalid characters.'): Rule =>
+        (v) =>
+            !blank(v) && !/^(?=.*[\p{L}\p{N}])[\p{L}\p{N} .,&'’()/-]+$/u.test(text(v)) ? message : undefined,
+
+    /**
+     * Addresses: the institution-name characters plus # and :. Mirrors the registered-address
+     * rule in RegistrationController::update.
+     */
+    address:
+        (message = 'Address contains invalid characters.'): Rule =>
+        (v) =>
+            !blank(v) && !/^(?=.*[\p{L}\p{N}])[\p{L}\p{N} .,&'’()/#:-]+$/u.test(text(v)) ? message : undefined,
+
+    /** People's names: letters, spaces and . , ' ’ -. Mirrors TspUserController::NAME_REGEX. */
+    personName:
+        (message = 'Name contains invalid characters.'): Rule =>
+        (v) =>
+            !blank(v) && !/^(?=.*\p{L})[\p{L} .,'’-]+$/u.test(text(v)) ? message : undefined,
+
     /** Laravel 'before:today'. */
     pastDate:
         (message = 'The date must be before today.'): Rule =>

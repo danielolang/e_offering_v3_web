@@ -56,6 +56,9 @@ type Check = { state: 'idle' | 'checking' | 'verified' | 'failed'; message?: str
  * the admin) has no lookup, so its account name is typed. If the bank list or the lookup is
  * unavailable, the fields work as plain text.
  *
+ * Changing the bank or the account number clears the account name at once, so a name never
+ * sits next to a number it was not confirmed for.
+ *
  * The form keeps storing the bank's name (not its code), as before.
  */
 export function BankAccountFields({
@@ -67,10 +70,16 @@ export function BankAccountFields({
     labels = {},
     required,
     className,
-    onboarding = false
+    onboarding = false,
+    requireConfirmation = false
 }: {
     /** Retail onboarding (no signed-in user): the lookup is authorised by the BVN verification token. */
     onboarding?: boolean;
+    /**
+     * Only a name the bank confirmed may be used: for a bank that can be looked up, the account name
+     * is never typed, even when the lookup fails (the API checks it again on save).
+     */
+    requireConfirmation?: boolean;
     bankName: string;
     accountNumber: string;
     accountName: string;
@@ -91,6 +100,18 @@ export function BankAccountFields({
     // A bank the admin added without a code cannot be looked up.
     const key = bank && bank.code && complete ? `${bank.code}:${accountNumber}` : '';
     const noLookup = !!bank && !bank.code && lookup;
+    // The bank's answer is the only source of the name for this bank and number.
+    const confirmable = requireConfirmation && lookup && !!bank?.code;
+
+    /** A change the user makes to the bank or number voids the name looked up for the old one. */
+    const changeAccount = (patch: { bankName?: string; accountNumber?: string }) => {
+        const changed =
+            (patch.bankName !== undefined && patch.bankName !== bankName) ||
+            (patch.accountNumber !== undefined && patch.accountNumber !== accountNumber);
+        if (!changed) return;
+        setCheck({ state: 'idle' });
+        onChange(accountName !== '' ? { ...patch, accountName: '' } : patch);
+    };
 
     // Details already saved are left as they are; only a change the user makes is looked up.
     const lastKey = useRef<string | null>(null);
@@ -164,7 +185,7 @@ export function BankAccountFields({
                         value={bank ? bank.name : bankName}
                         required={required}
                         aria-invalid={!!errors.bankName}
-                        onChange={(e) => onChange({ bankName: e.target.value })}
+                        onChange={(e) => changeAccount({ bankName: e.target.value })}
                         className={selectClass}
                     >
                         <option value="">Select bank…</option>
@@ -180,7 +201,7 @@ export function BankAccountFields({
                 <TextField
                     label={labels.bankName ?? 'Bank Name'}
                     value={bankName}
-                    onChange={(v) => onChange({ bankName: v })}
+                    onChange={(v) => changeAccount({ bankName: v })}
                     error={errors.bankName}
                     required={required}
                     className={className}
@@ -192,7 +213,7 @@ export function BankAccountFields({
             <TextField
                 label={labels.accountNumber ?? 'Account Number'}
                 value={accountNumber}
-                onChange={(v) => onChange({ accountNumber: v.replace(/\D/g, '').slice(0, 10) })}
+                onChange={(v) => changeAccount({ accountNumber: v.replace(/\D/g, '').slice(0, 10) })}
                 error={errors.accountNumber ?? (check.state === 'failed' ? check.message : undefined)}
                 required={required}
                 className={className}
@@ -217,6 +238,12 @@ export function BankAccountFields({
                         <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                             <CheckCircle2 className="size-3" /> Confirmed by the bank.
                         </span>
+                    ) : confirmable && !accountName ? (
+                        complete ? (
+                            'The account name is filled in once the bank confirms the account.'
+                        ) : (
+                            'Enter the 10-digit account number to look up the account name.'
+                        )
                     ) : check.state === 'failed' ? (
                         'Enter the account name as it appears at the bank.'
                     ) : noLookup ? (
@@ -229,8 +256,10 @@ export function BankAccountFields({
                     value={accountName}
                     required={required}
                     aria-invalid={!!errors.accountName}
-                    // Locked while the bank's own answer is showing; typed by hand otherwise.
-                    readOnly={check.state === 'verified' || check.state === 'checking'}
+                    // Locked while the bank's own answer is showing (always, when confirmation is
+                    // required); typed by hand otherwise.
+                    readOnly={confirmable || check.state === 'verified' || check.state === 'checking'}
+                    placeholder={confirmable ? 'Filled in by the bank' : undefined}
                     onChange={(e) => onChange({ accountName: e.target.value })}
                 />
             </Field>

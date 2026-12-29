@@ -29,6 +29,7 @@ const ScreenRoutes: AppRoute[] = [
     { path: '/tsp/reports', page: 'tsp/reports/index', api: true, auth: true },
     { path: '/tsp/reports/exceptions', page: 'tsp/reports/exceptions', api: true, auth: true },
     { path: '/tsp/reports/:offer', page: 'tsp/reports/show', api: true, auth: true },
+    { path: '/tsp/users', page: 'tsp/users', api: true, auth: true },
 ];
 
 export default ScreenRoutes;

@@ -14,6 +14,9 @@ export interface AuthUser {
     investor_category: InvestorCategory | null;
     institution: { id: number; name: string; type: string; regulator_body: string | null } | null;
     tsp_full_access: boolean;
+    /** True until the user accepts the current Data Privacy Notice; no module opens before that. */
+    privacy_consent_required: boolean;
+    privacy_notice_version: string;
     avatar?: string;
     email_verified_at?: string | null;
     [key: string]: unknown;

@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { feeStatus } from '@/lib/labels';
 import { cn } from '@/lib/utils';
+import { check, rules, useLiveValidation } from '@/lib/validation';
 import { type FeeInvoice, type Institution } from '@/types';
 import { Head, Link, useForm } from '@/lib/app';
 import { CheckCircle2, Clock, CreditCard, FileText, Landmark, LoaderCircle, Lock, ReceiptText } from 'lucide-react';
@@ -45,10 +46,42 @@ export default function Registration({ institution, feeEnabled, fullAccess, invo
     const locked = registered && fullAccess;
     const payable = invoice && (invoice.status === 'unpaid' || invoice.status === 'rejected');
 
+    // Mirrors RegistrationController::update, so markup or code is refused before saving.
+    const live = useLiveValidation(
+        details.errors as Record<string, string>,
+        check({
+            registered_address: [
+                details.data.registered_address,
+                rules.required('Enter the registered address.'),
+                rules.address('Registered address contains invalid characters.'),
+                rules.max(255)
+            ],
+            contact_name: [
+                details.data.contact_name,
+                rules.required("Enter the contact person's name."),
+                rules.personName('Contact person name contains invalid characters.'),
+                rules.max(191)
+            ],
+            contact_role: [
+                details.data.contact_role,
+                rules.required('Enter the role of the contact person.'),
+                rules.institutionName('Role of contact person contains invalid characters.'),
+                rules.max(100)
+            ]
+        })
+    );
+
     const saveDetails = async (e: FormEvent) => {
         e.preventDefault();
+        if (!live.validateAll()) return;
         if (details.data.bank_account_number && !/^\d{10}$/.test(details.data.bank_account_number)) {
             details.setError('bank_account_number', 'The account number must be exactly 10 digits.');
+            return;
+        }
+        // Cleared whenever the bank or number changes, and filled only by the bank's answer
+        // (the field is read-only, so the browser's own "required" check does not cover it).
+        if (!details.data.bank_account_name.trim()) {
+            details.setError('bank_account_name', 'The account name has not been confirmed by the bank. Check the bank and account number.');
             return;
         }
         if (
@@ -160,21 +193,21 @@ export default function Registration({ institution, feeEnabled, fullAccess, invo
                                     required
                                     value={details.data.registered_address}
                                     onChange={(v) => details.setData('registered_address', v)}
-                                    error={details.errors.registered_address}
+                                    {...live.bind('registered_address')}
                                 />
                                 <TextField
                                     label="Contact Person Name"
                                     required
                                     value={details.data.contact_name}
                                     onChange={(v) => details.setData('contact_name', v)}
-                                    error={details.errors.contact_name}
+                                    {...live.bind('contact_name')}
                                 />
                                 <TextField
                                     label="Role of Contact Person"
                                     required
                                     value={details.data.contact_role}
                                     onChange={(v) => details.setData('contact_role', v)}
-                                    error={details.errors.contact_role}
+                                    {...live.bind('contact_role')}
                                 />
                                 <TextField
                                     label="Contact Number"
@@ -194,6 +227,7 @@ export default function Registration({ institution, feeEnabled, fullAccess, invo
                                 {/* Bank from the Paystack list; the account name is fetched once 10 digits are typed. */}
                                 <BankAccountFields
                                     required
+                                    requireConfirmation
                                     bankName={details.data.bank_name}
                                     accountNumber={details.data.bank_account_number}
                                     accountName={details.data.bank_account_name}

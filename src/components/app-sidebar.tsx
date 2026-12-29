@@ -92,7 +92,13 @@ export function navigationFor(user: AuthUser | null | undefined): NavGroup[] {
                         { title: 'Audit Trail', url: routePath('tsp.audit'), icon: ScrollText },
                     ],
                 },
-                { title: 'Account', items: [{ title: 'Registration & Fees', url: routePath('tsp.registration.show'), icon: ReceiptText }] },
+                {
+                    title: 'Account',
+                    items: [
+                        { title: 'User Management', url: routePath('tsp.users.index'), icon: Users },
+                        { title: 'Registration & Fees', url: routePath('tsp.registration.show'), icon: ReceiptText },
+                    ],
+                },
             ];
         }
         case 'investor':
